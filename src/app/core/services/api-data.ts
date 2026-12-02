@@ -41,6 +41,17 @@ import {
 } from '../models/models';
 import { TokenStorageService } from './token-storage';
 
+/** Dados cadastrais editáveis de uma empresa. */
+export interface CompanyDataInput {
+  corporateName: string;
+  tradeName: string;
+  document: string;
+  phone: string;
+  segment: string;
+  city: string;
+  state: string;
+}
+
 const BASE = environment.apiUrl;
 
 /** A API recusou a operação por regra de negócio (400, 403, 404 ou 409): vira null. Qualquer outro erro (rede, 5xx) segue como erro. */
@@ -105,8 +116,25 @@ export class ApiDataService {
     return this.http.post<void>(`${BASE}/auth/logout`, {}).pipe(catchError(() => of(undefined)));
   }
 
-  getMyCompanies(): Observable<CompanyTenant[]> {
-    return this.http.get<CompanyTenant[]>(`${BASE}/tenants/my-companies`);
+  /** Empresas do grupo do dono. Com `includeInactive`, traz também as desativadas (só o dono recebe). */
+  getMyCompanies(includeInactive = false): Observable<CompanyTenant[]> {
+    return this.http.get<CompanyTenant[]>(`${BASE}/tenants/my-companies`, {
+      params: includeInactive ? { incluirInativas: 'true' } : {},
+    });
+  }
+
+  /** Dono altera os dados cadastrais de qualquer empresa do grupo. */
+  updateCompany(companyId: string, data: CompanyDataInput): Observable<CompanyTenant> {
+    return this.http.put<CompanyTenant>(`${BASE}/tenants/${companyId}`, data);
+  }
+
+  /** "Excluir" empresa: desativa (os dados ficam guardados e o dono pode reativar). Só o dono. */
+  deactivateCompany(companyId: string): Observable<CompanyTenant> {
+    return this.http.delete<CompanyTenant>(`${BASE}/tenants/${companyId}`);
+  }
+
+  reactivateCompany(companyId: string): Observable<CompanyTenant> {
+    return this.http.post<CompanyTenant>(`${BASE}/tenants/${companyId}/reativar`, {});
   }
 
   switchCompany(companyId: string): Observable<AuthSession | null> {
@@ -117,15 +145,7 @@ export class ApiDataService {
   }
 
   /** Altera os dados cadastrais da empresa ativa (dono ou perfil Administrador; a API responde 403 para os demais). */
-  updateCurrentCompany(data: {
-    corporateName: string;
-    tradeName: string;
-    document: string;
-    phone: string;
-    segment: string;
-    city: string;
-    state: string;
-  }): Observable<CompanyTenant> {
+  updateCurrentCompany(data: CompanyDataInput): Observable<CompanyTenant> {
     return this.http.put<CompanyTenant>(`${BASE}/tenants/current`, data);
   }
 

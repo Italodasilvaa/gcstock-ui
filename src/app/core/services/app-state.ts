@@ -92,9 +92,16 @@ export class AppStateService {
 
   /** Salva os dados cadastrais da empresa ativa e atualiza a sessão (nome no menu, barra superior etc.). */
   updateCurrentCompany(data: Parameters<ApiDataService['updateCurrentCompany']>[0]): Observable<CompanyTenant> {
-    return this.api.updateCurrentCompany(data).pipe(
-      tap((company) => this.session.update((s) => (s && s.company.id === company.id ? { ...s, company } : s))),
-    );
+    return this.api.updateCurrentCompany(data).pipe(tap((company) => this.applyCompanyUpdate(company)));
+  }
+
+  /** Dono altera qualquer empresa do grupo; se for a ativa, a sessão (nome no menu etc.) é atualizada junto. */
+  updateCompany(companyId: string, data: Parameters<ApiDataService['updateCompany']>[1]): Observable<CompanyTenant> {
+    return this.api.updateCompany(companyId, data).pipe(tap((company) => this.applyCompanyUpdate(company)));
+  }
+
+  private applyCompanyUpdate(company: CompanyTenant): void {
+    this.session.update((s) => (s && s.company.id === company.id ? { ...s, company } : s));
   }
 
   private applySession(session: AuthSession): void {
