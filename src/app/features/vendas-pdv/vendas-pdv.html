@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-5 md:gap-6">
+<div class="flex flex-col gap-4 md:gap-6 pb-24 lg:pb-0">
   <!-- Header -->
   <div class="page-header">
     <div>
@@ -6,12 +6,12 @@
         <span class="material-symbols-outlined text-[#d8a34a] text-2xl">point_of_sale</span>
         Ponto de Venda (PDV)
       </h1>
-      <p class="text-sm text-[#827565] mt-1">
+      <p class="hidden sm:block text-sm text-[#827565] mt-1">
         Monte a venda com produtos e kits de churrasco, escolha a forma de pagamento e finalize o cupom.
       </p>
     </div>
 
-    <div class="bg-white rounded-xl border border-[#e4e2df] shadow-xs px-4 py-2 flex items-center gap-2">
+    <div class="hidden lg:flex bg-white rounded-xl border border-[#e4e2df] shadow-xs px-4 py-2 items-center gap-2">
       <span class="material-symbols-outlined text-[#d8a34a] text-[20px]">shopping_cart</span>
       <div class="flex flex-col leading-tight">
         <span class="text-[11px] text-[#827565]">Itens no carrinho</span>
@@ -24,7 +24,7 @@
     <!-- Coluna esquerda: catálogo -->
     <div class="flex flex-col gap-4 min-w-0">
       <!-- Busca -->
-      <div class="bg-white rounded-xl border border-[#e4e2df] shadow-xs p-3 flex flex-col gap-3">
+      <div class="bg-white rounded-xl border border-[#e4e2df] shadow-xs p-3 flex flex-col gap-3 sticky top-16 z-20 lg:static">
         <div class="relative">
           <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#827565] text-[20px]">
             search
@@ -34,20 +34,20 @@
             [ngModel]="searchTerm()"
             (ngModelChange)="searchTerm.set($event)"
             placeholder="Buscar produto ou kit por nome..."
-            class="w-full pl-10 pr-3 py-2.5 rounded-lg border border-[#e4e2df] text-sm text-[#1b1c1a] placeholder:text-[#827565] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
+            class="w-full pl-10 pr-3 py-3 lg:py-2.5 rounded-lg border border-[#e4e2df] text-base lg:text-sm text-[#1b1c1a] placeholder:text-[#827565] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
           />
         </div>
 
         <!-- Filtro de categoria -->
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 overflow-x-auto sm:flex-wrap -mx-3 px-3 sm:mx-0 sm:px-0 pb-0.5 [scrollbar-width:none]">
           @for (cat of categories(); track cat.value) {
             <button
               type="button"
               (click)="categoryFilter.set(cat.value)"
               [class]="
                 categoryFilter() === cat.value
-                  ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0F1F3D] text-white cursor-pointer'
-                  : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[#f5f3f0] text-[#4f4537] hover:bg-[#e4e2df] cursor-pointer'
+                  ? 'shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 lg:px-3 lg:py-1.5 rounded-full text-xs font-semibold bg-[#0F1F3D] text-white cursor-pointer'
+                  : 'shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 lg:px-3 lg:py-1.5 rounded-full text-xs font-medium bg-[#f5f3f0] text-[#4f4537] hover:bg-[#e4e2df] cursor-pointer'
               "
             >
               <span class="material-symbols-outlined text-[15px]">{{ cat.icon }}</span>
@@ -60,7 +60,7 @@
             (click)="openCategoryEditor()"
             title="Editar categorias: ordem, nome e ícone"
             aria-label="Editar categorias"
-            class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-dashed border-[#d8a34a] text-[#a07a2f] hover:bg-[#d8a34a]/10 cursor-pointer"
+            class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full border border-dashed border-[#d8a34a] text-[#a07a2f] hover:bg-[#d8a34a]/10 cursor-pointer"
           >
             <span class="material-symbols-outlined text-[16px]">edit</span>
           </button>
@@ -73,8 +73,19 @@
           <button
             type="button"
             (click)="addToCart(entry)"
-            class="group bg-white rounded-xl border border-[#e4e2df] shadow-xs overflow-hidden text-left cursor-pointer hover:border-[#d8a34a] hover:shadow-md transition-all flex flex-col"
+            [class]="
+              cartQuantity(entry.id) > 0
+                ? 'group relative bg-white rounded-xl border border-[#d8a34a] ring-2 ring-[#d8a34a]/30 shadow-xs overflow-hidden text-left cursor-pointer hover:shadow-md active:scale-[0.97] transition-all flex flex-col'
+                : 'group relative bg-white rounded-xl border border-[#e4e2df] shadow-xs overflow-hidden text-left cursor-pointer hover:border-[#d8a34a] hover:shadow-md active:scale-[0.97] transition-all flex flex-col'
+            "
           >
+            @if (cartQuantity(entry.id) > 0) {
+              <span
+                class="absolute top-1.5 right-1.5 z-10 min-w-6 h-6 px-1.5 rounded-full bg-[#0F1F3D] text-white text-[11px] font-bold flex items-center justify-center shadow"
+              >
+                {{ cartQuantity(entry.id) }}{{ entry.unit === 'kg' ? ' kg' : '' }}
+              </span>
+            }
             <div class="relative h-24 w-full bg-[#f5f3f0] overflow-hidden">
               <img [src]="entry.imageUrl" [alt]="entry.name" class="w-full h-full object-cover" />
               @if (entry.kind === 'kit') {
@@ -101,6 +112,7 @@
                 {{ entry.name }}
               </span>
               <span class="text-[11px] text-[#827565] truncate">{{ entry.description }}</span>
+              <span class="text-[10px] text-[#2e7d32] truncate">{{ entry.stockLabel }}</span>
               <div class="mt-auto flex items-center justify-between pt-1">
                 <span class="text-sm font-bold text-[#0F1F3D]">{{ formatCurrency(entry.price) }}</span>
                 <span class="text-[10px] text-[#827565]">/{{ entry.unit }}</span>
@@ -110,16 +122,23 @@
         } @empty {
           <div class="col-span-full text-center text-[#827565] py-12 bg-white rounded-xl border border-[#e4e2df]">
             <span class="material-symbols-outlined text-[32px] text-[#e4e2df]">search_off</span>
-            <p class="mt-2 text-sm">Nenhum produto ou kit encontrado para esta busca.</p>
+            <p class="mt-2 text-sm">Nenhum produto ou kit com estoque encontrado para esta busca.</p>
           </div>
         }
       </div>
     </div>
 
-    <!-- Coluna direita: carrinho -->
-    <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs flex flex-col sticky top-4">
-      <div class="p-4 border-b border-[#e4e2df] flex items-center justify-between">
-        <h2 class="text-base font-bold text-[#1b1c1a] flex items-center gap-2">
+    <!-- Coluna direita: carrinho (no celular abre como painel por cima do catálogo) -->
+    <div
+      [class]="isCartOpen() ? 'fixed inset-0 z-[60] bg-black/50 flex flex-col justify-end lg:contents' : 'hidden lg:contents'"
+      (click)="isCartOpen.set(false)"
+    >
+    <div
+      (click)="$event.stopPropagation()"
+      class="bg-white rounded-t-2xl lg:rounded-2xl border border-[#e4e2df] shadow-xs flex flex-col max-h-[92dvh] lg:max-h-none lg:sticky lg:top-4"
+    >
+      <div class="p-4 border-b border-[#e4e2df] flex items-center justify-between shrink-0">
+        <h2 class="mr-auto text-base font-bold text-[#1b1c1a] flex items-center gap-2">
           <span class="material-symbols-outlined text-[#d8a34a] text-[20px]">shopping_cart</span>
           Carrinho
         </h2>
@@ -132,10 +151,21 @@
             Limpar tudo
           </button>
         }
+        <button
+          type="button"
+          (click)="isCartOpen.set(false)"
+          class="lg:hidden ml-3 p-1.5 rounded-lg text-[#827565] hover:bg-[#efeeeb] cursor-pointer"
+          aria-label="Fechar carrinho"
+        >
+          <span class="material-symbols-outlined">keyboard_arrow_down</span>
+        </button>
       </div>
 
+      <!-- Conteúdo rolável no celular -->
+      <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-visible">
+
       <!-- Itens -->
-      <div class="flex flex-col max-h-[340px] overflow-y-auto divide-y divide-[#e4e2df]">
+      <div class="flex flex-col lg:max-h-[340px] lg:overflow-y-auto divide-y divide-[#e4e2df]">
         @for (item of cart(); track item.id) {
           <div class="p-3 flex items-start gap-2">
             <div class="flex-1 min-w-0">
@@ -205,7 +235,7 @@
                 <button
                   type="button"
                   (click)="decrementQuantity(item)"
-                  class="w-6 h-6 flex items-center justify-center rounded-md bg-white border border-[#e4e2df] text-[#4f4537] hover:border-[#d8a34a] cursor-pointer"
+                  class="w-9 h-9 lg:w-6 lg:h-6 flex items-center justify-center rounded-md bg-white border border-[#e4e2df] text-[#4f4537] hover:border-[#d8a34a] cursor-pointer"
                 >
                   <span class="material-symbols-outlined text-[14px]">remove</span>
                 </button>
@@ -218,12 +248,12 @@
                   (change)="onQuantityInput(item, $any($event.target))"
                   (keydown.enter)="$any($event.target).blur()"
                   title="Digite a quantidade (kg aceita casas decimais, ex.: 1,298)"
-                  class="w-[68px] text-center text-[12px] font-bold text-[#1b1c1a] bg-white rounded-md border border-[#e4e2df] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 py-0.5"
+                  class="w-[68px] text-center text-base lg:text-[12px] font-bold text-[#1b1c1a] bg-white rounded-md border border-[#e4e2df] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 py-1.5 lg:py-0.5"
                 />
                 <button
                   type="button"
                   (click)="incrementQuantity(item)"
-                  class="w-6 h-6 flex items-center justify-center rounded-md bg-white border border-[#e4e2df] text-[#4f4537] hover:border-[#d8a34a] cursor-pointer"
+                  class="w-9 h-9 lg:w-6 lg:h-6 flex items-center justify-center rounded-md bg-white border border-[#e4e2df] text-[#4f4537] hover:border-[#d8a34a] cursor-pointer"
                 >
                   <span class="material-symbols-outlined text-[14px]">add</span>
                 </button>
@@ -233,7 +263,7 @@
         } @empty {
           <div class="p-8 text-center text-[#827565]">
             <span class="material-symbols-outlined text-[32px] text-[#e4e2df]">shopping_cart</span>
-            <p class="mt-2 text-sm">Carrinho vazio. Clique em um produto ou kit para adicionar.</p>
+            <p class="mt-2 text-sm">Carrinho vazio. Toque em um produto ou kit para adicionar.</p>
           </div>
         }
       </div>
@@ -436,15 +466,59 @@
           type="button"
           (click)="finalizeSale()"
           [disabled]="cart().length === 0"
-          class="mt-1 w-full py-3 rounded-xl bg-[#0F1F3D] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#16294F] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          class="hidden lg:flex mt-1 w-full py-3 rounded-xl bg-[#0F1F3D] text-white font-bold text-sm items-center justify-center gap-2 hover:bg-[#16294F] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <span class="material-symbols-outlined text-[20px] text-[#d8a34a]">point_of_sale</span>
           Finalizar Venda
         </button>
       </div>
+      </div>
+
+      <!-- Rodapé fixo do painel no celular: total e finalizar sempre à mão -->
+      <div class="lg:hidden shrink-0 border-t border-[#e4e2df] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3 bg-white">
+        <div class="flex flex-col leading-tight">
+          <span class="text-[11px] text-[#827565]">Total a cobrar</span>
+          <span class="text-lg font-black text-[#0F1F3D]">{{ formatCurrency(chargedTotal()) }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="finalizeSale()"
+          [disabled]="cart().length === 0"
+          class="flex-1 py-3.5 rounded-xl bg-[#0F1F3D] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <span class="material-symbols-outlined text-[20px] text-[#d8a34a]">point_of_sale</span>
+          Finalizar
+        </button>
+      </div>
+    </div>
     </div>
   </div>
 </div>
+
+<!-- Barra fixa do carrinho no celular -->
+@if (!isCartOpen()) {
+  <div class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-[#e4e2df] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <button
+      type="button"
+      (click)="isCartOpen.set(true)"
+      class="w-full py-3 px-4 rounded-xl bg-[#0F1F3D] text-white flex items-center gap-3 cursor-pointer"
+    >
+      <span class="relative flex">
+        <span class="material-symbols-outlined text-[24px] text-[#d8a34a]">shopping_cart</span>
+        @if (cart().length > 0) {
+          <span class="absolute -top-1.5 -right-2 min-w-5 h-5 px-1 rounded-full bg-[#d8a34a] text-[#0F1F3D] text-[11px] font-bold flex items-center justify-center">
+            {{ cart().length }}
+          </span>
+        }
+      </span>
+      <span class="flex-1 text-left text-sm font-semibold">
+        {{ cart().length > 0 ? 'Ver carrinho' : 'Carrinho vazio' }}
+      </span>
+      <span class="text-base font-black">{{ formatCurrency(chargedTotal()) }}</span>
+      <span class="material-symbols-outlined text-[20px]">keyboard_arrow_up</span>
+    </button>
+  </div>
+}
 
 <!-- Modal de sucesso -->
 @if (saleSummary(); as summary) {

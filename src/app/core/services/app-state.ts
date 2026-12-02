@@ -126,6 +126,15 @@ export class AppStateService {
   }
 
   /**
+   * Tela inicial depois do login: dono e funcionário Administrador abrem o Dashboard;
+   * os demais perfis (gerente, operador) vão direto para o PDV.
+   */
+  homeRoute(): string {
+    const user = this.session()?.user;
+    return this.isOwner() || user?.role === 'admin' ? '/dashboard' : '/vendas';
+  }
+
+  /**
    * Mostra um aviso no canto da tela. Sem `kind`, o tipo é deduzido do texto (as telas antigas só passam a mensagem):
    * falha/erro → vermelho, orientação ("Informe...", "Escolha...") → amarelo, o resto → verde.
    * Código novo deve passar o tipo ou usar `toastError` / `toastWarning`.

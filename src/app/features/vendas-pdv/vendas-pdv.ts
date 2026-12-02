@@ -141,6 +141,13 @@ export class VendasPdv implements OnInit {
   protected readonly discount = signal<number>(0);
   protected readonly selectedPaymentId = signal<string | null>(null);
   protected readonly saleSummary = signal<SaleSummary | null>(null);
+  /** No celular o carrinho abre como painel por cima do catálogo (no desktop ele fica sempre na lateral). */
+  protected readonly isCartOpen = signal(false);
+
+  /** Quanto do item já está no carrinho (0 se não está) — vira um selo no card do catálogo. */
+  protected cartQuantity(id: string): number {
+    return this.cart().find((item) => item.id === id)?.quantity ?? 0;
+  }
 
   protected readonly clients = signal<Client[]>([]);
   protected readonly selectedClientId = signal<string | null>(null);
@@ -164,7 +171,8 @@ export class VendasPdv implements OnInit {
   protected readonly isSavingCategories = signal(false);
   protected readonly categoryDrafts = signal<CategoryDraft[]>([]);  private deletedCategoryIds: string[] = [];
 
-  private readonly catalog = computed<CatalogEntry[]>(() => {
+  /** Tudo o que existe (com ou sem saldo) — usado para conferir o estoque ao somar no carrinho. */
+  private readonly allEntries = computed<CatalogEntry[]>(() => {
     const kitEntries: CatalogEntry[] = this.kits().map((kit) => ({
       id: kit.id,
       kind: 'kit',
@@ -193,6 +201,9 @@ export class VendasPdv implements OnInit {
 
     return [...kitEntries, ...productEntries];
   });
+
+  /** Só entra no PDV o que tem saldo para vender; item zerado some da tela até ter estoque de novo. */
+  private readonly catalog = computed<CatalogEntry[]>(() => this.allEntries().filter((entry) => entry.stock > 0.0001));
 
   protected readonly filteredCatalog = computed<CatalogEntry[]>(() => {
     const term = this.searchTerm().trim().toLowerCase();
@@ -245,9 +256,7 @@ export class VendasPdv implements OnInit {
   );
 
   ngOnInit(): void {
-    this.api.getProducts().subscribe((list) => this.products.set(list));
-    this.api.getKits().subscribe((list) => this.kits.set(list));
-    this.api.getBatches().subscribe((list) => this.batches.set(list));
+    this.loadStock();
     this.api.getClients().subscribe((list) => this.clients.set(list));
     this.loadCategories();
     this.api.getFees().subscribe({
@@ -271,6 +280,13 @@ export class VendasPdv implements OnInit {
       ]);
       this.appState.triggerToast(`Kit "${pendingKit.name}" adicionado à venda.`);
     }
+  }
+
+  /** Produtos, kits e lotes: o saldo define o que aparece para venda. */
+  private loadStock(): void {
+    this.api.getProducts().subscribe((list) => this.products.set(list));
+    this.api.getKits().subscribe((list) => this.kits.set(list));
+    this.api.getBatches().subscribe((list) => this.batches.set(list));
   }
 
   private matchesCategory(entry: CatalogEntry, category: CategoryFilter): boolean {
@@ -414,7 +430,7 @@ export class VendasPdv implements OnInit {
    * Devolve null quando não há nada a acrescentar (sem estoque ou carrinho já no limite).
    */
   private fitToStock(id: string, name: string, unit: string, quantity: number, current: number): number | null {
-    const entry = this.catalog().find((e) => e.id === id);
+    const entry = this.allEntries().find((e) => e.id === id);
     if (!entry || quantity - entry.stock <= 0.0001) return quantity;
 
     const available = Math.max(0, Math.round(entry.stock * 1000) / 1000);
@@ -653,6 +669,9 @@ export class VendasPdv implements OnInit {
           });
 
           this.clearCart();
+          this.isCartOpen.set(false);
+          // A venda baixou o estoque: recarrega para tirar da tela o que zerou.
+          this.loadStock();
           // Saldo em aberto e crédito disponível mudaram com a venda.
           this.api.getClients().subscribe((list) => this.clients.set(list));
           this.appState.triggerToast(`Venda ${result.saleId} finalizada com sucesso!`);
