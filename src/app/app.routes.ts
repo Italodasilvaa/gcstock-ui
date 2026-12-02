@@ -1,5 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
+import { AppStateService } from './core/services/app-state';
 
 export const routes: Routes = [
   {
@@ -11,7 +13,8 @@ export const routes: Routes = [
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      // Tela inicial depende do perfil: dono/Administrador → Dashboard; demais → PDV.
+      { path: '', pathMatch: 'full', redirectTo: () => inject(AppStateService).homeRoute() },
       {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
@@ -90,5 +93,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: 'dashboard' },
+  { path: '**', redirectTo: '' },
 ];

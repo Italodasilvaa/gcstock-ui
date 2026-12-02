@@ -78,7 +78,7 @@ export class Login {
         this.isLoggingIn.set(false);
         if (session) {
           this.appState.triggerToast(`Bem-vindo ao GC Stock, ${session.company.tradeName}!`, 'success');
-          this.router.navigateByUrl('/dashboard');
+          this.router.navigateByUrl(this.appState.homeRoute());
         } else {
           this.showLoginError('E-mail ou senha inválidos. Confira os dados ou cadastre sua empresa na aba ao lado.');
         }
@@ -126,7 +126,7 @@ export class Login {
         next: (session) => {
           this.isRegistering.set(false);
           this.appState.triggerToast(`Bem-vindo ao GC Stock, ${session.company.tradeName}!`);
-          this.router.navigateByUrl('/dashboard');
+          this.router.navigateByUrl(this.appState.homeRoute());
         },
         error: (err: HttpErrorResponse) => {
           this.isRegistering.set(false);
