@@ -62,7 +62,9 @@
             <th class="px-4 py-3 font-semibold">Categoria</th>
             <th class="px-4 py-3 font-semibold">Unid.</th>
             <th class="px-4 py-3 font-semibold">Estoque</th>
-            <th class="px-4 py-3 font-semibold">Custo</th>
+            @if (canSeeCost()) {
+              <th class="px-4 py-3 font-semibold">Custo</th>
+            }
             <th class="px-4 py-3 font-semibold">Venda</th>
             <th class="px-4 py-3 font-semibold">Fornecedor</th>
             <th class="px-4 py-3 font-semibold">Validade / Lote</th>
@@ -103,7 +105,9 @@
                   </span>
                 }
               </td>
-              <td class="px-4 py-3 text-[#4f4537]">{{ formatCurrency(product.costPrice) }}</td>
+              @if (canSeeCost()) {
+                <td class="px-4 py-3 text-[#4f4537]">{{ formatCurrency(product.costPrice) }}</td>
+              }
               <td class="px-4 py-3 font-semibold text-[#1b1c1a]">{{ formatCurrency(product.sellingPrice) }}</td>
               <td class="px-4 py-3 text-[#4f4537]">{{ product.supplier }}</td>
               <td class="px-4 py-3">
@@ -124,6 +128,7 @@
                 <div class="flex items-center justify-end gap-1">
                   <button
                     type="button"
+                    [hidden]="!canSeeCost()"
                     (click)="openCostHistory(product)"
                     title="Histórico de custo"
                     aria-label="Histórico de custo"
@@ -154,7 +159,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="9" class="px-4 py-16 text-center">
+              <td [attr.colspan]="canSeeCost() ? 9 : 8" class="px-4 py-16 text-center">
                 <span class="material-symbols-outlined text-[40px] text-[#e4e2df]">inventory_2</span>
                 <p class="text-sm font-semibold text-[#4f4537] mt-2">Nenhum produto encontrado</p>
                 <p class="text-xs text-[#827565] mt-1">Ajuste os filtros ou cadastre um novo produto.</p>

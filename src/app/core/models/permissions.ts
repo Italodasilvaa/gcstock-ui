@@ -1,8 +1,19 @@
 /**
  * Chaves de permissão (iguais às do catálogo da API, GET /permissoes). O dono da empresa possui todas.
- * Consultar dados é liberado a qualquer usuário; as permissões cobrem criar, editar e excluir em cada tela.
+ * Cobrem o acesso às telas (o menu só mostra a tela a quem tem alguma permissão dela) e criar, editar e excluir.
  */
 export const PERMISSION = {
+  // Acesso às telas (só consulta)
+  DashboardView: 'dashboard.ver',
+  KitsView: 'kits.ver',
+  StockView: 'estoque.ver',
+  PurchasesView: 'compras.ver',
+  SalesHistoryView: 'vendas.historico',
+  FinanceView: 'financeiro.ver',
+  ClientsView: 'clientes.ver',
+  ReportsView: 'relatorios.ver',
+  ActivitiesView: 'atividades.ver',
+  CompanyView: 'gestao.ver',
   // Produtos
   ProductsCreate: 'produtos.criar',
   ProductsEdit: 'produtos.editar',
@@ -26,6 +37,9 @@ export const PERMISSION = {
   SalesExceedCredit: 'vendas.exceder-limite',
   /** Cancelar (estornar) vendas já finalizadas. */
   SalesCancel: 'vendas.cancelar',
+  // Caixa do dia
+  /** Abrir e fechar caixa, sangria e reforço. */
+  CashRegisterOperate: 'caixa.operar',
   // Clientes
   ClientsCreate: 'clientes.criar',
   ClientsEdit: 'clientes.editar',
@@ -37,7 +51,7 @@ export const PERMISSION = {
   // Perdas de estoque
   LossesCreate: 'perdas.registrar',
   LossesUndo: 'perdas.desfazer',
-  // Caixa da empresa
+  // Gestão da empresa
   CapitalManage: 'aportes.gerenciar',
   // Financeiro
   PayablesCreate: 'contas-pagar.criar',

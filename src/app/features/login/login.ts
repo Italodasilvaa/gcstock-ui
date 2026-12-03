@@ -78,7 +78,7 @@ export class Login {
         this.isLoggingIn.set(false);
         if (session) {
           this.appState.triggerToast(`Bem-vindo ao GC Stock, ${session.company.tradeName}!`, 'success');
-          this.router.navigateByUrl(this.appState.homeRoute());
+          this.appState.afterLoginRoute().subscribe((route) => this.router.navigateByUrl(route));
         } else {
           this.showLoginError('E-mail ou senha inválidos. Confira os dados ou cadastre sua empresa na aba ao lado.');
         }

@@ -16,6 +16,9 @@ import {
   MonthlyBalance,
   MonthlyCash,
   CapitalOverview,
+  CashDaySummary,
+  CashPoint,
+  CashRegister,
   FinancialSummary,
   CardSettlementTitle,
   Dashboard,
@@ -293,6 +296,47 @@ export class ApiDataService {
   /** Para onde foi o capital aplicado na loja (foto de hoje). */
   getCapitalOverview(): Observable<CapitalOverview> {
     return this.http.get<CapitalOverview>(`${BASE}/financeiro/caixa/capital`);
+  }
+
+  // ---- Caixa do dia (gavetas do balcão)
+
+  /** Caixas da empresa e o turno aberto em cada um (a API cria o "Caixa 1" na primeira vez). */
+  getCashPoints(): Observable<CashPoint[]> {
+    return this.http.get<CashPoint[]>(`${BASE}/caixa-dia/caixas`);
+  }
+
+  createCashPoint(name: string): Observable<CashPoint> {
+    return this.http.post<CashPoint>(`${BASE}/caixa-dia/caixas`, { name });
+  }
+
+  updateCashPoint(id: string, name: string, active: boolean): Observable<CashPoint> {
+    return this.http.put<CashPoint>(`${BASE}/caixa-dia/caixas/${id}`, { name, active });
+  }
+
+  openCashRegister(cashPointId: string, openingAmount: number, notes?: string): Observable<CashRegister> {
+    return this.http.post<CashRegister>(`${BASE}/caixa-dia/caixas/${cashPointId}/abrir`, { openingAmount, notes });
+  }
+
+  getCashSession(sessionId: string): Observable<CashRegister> {
+    return this.http.get<CashRegister>(`${BASE}/caixa-dia/sessoes/${sessionId}`);
+  }
+
+  addCashRegisterMovement(sessionId: string, kind: 'sangria' | 'reforco', amount: number, reason?: string): Observable<CashRegister> {
+    return this.http.post<CashRegister>(`${BASE}/caixa-dia/sessoes/${sessionId}/movimentos`, { kind, amount, reason });
+  }
+
+  closeCashRegister(sessionId: string, countedAmount: number, notes?: string): Observable<CashRegister> {
+    return this.http.post<CashRegister>(`${BASE}/caixa-dia/sessoes/${sessionId}/fechar`, { countedAmount, notes });
+  }
+
+  /** Resumo do dia (yyyy-MM-dd): administrador vê todos os caixas e operadores; os demais, o que fizeram. */
+  getCashDaySummary(date: string): Observable<CashDaySummary> {
+    return this.http.get<CashDaySummary>(`${BASE}/caixa-dia/resumo?data=${date}`);
+  }
+
+  /** Turnos no período (yyyy-MM-dd), mais recentes primeiro. */
+  getCashRegisterHistory(from: string, to: string): Observable<CashRegister[]> {
+    return this.http.get<CashRegister[]>(`${BASE}/caixa-dia/historico?de=${from}&ate=${to}`);
   }
 
   /** Lucro por lote no período (yyyy-MM-dd). */

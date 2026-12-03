@@ -2,14 +2,17 @@
   <!-- Header -->
   <div>
     <h1 class="text-xl md:text-2xl font-bold text-[#1b1c1a] flex items-center gap-2">
-      <span class="material-symbols-outlined text-[#d8a34a] text-2xl">settings</span>
-      Configurações
+      <span class="material-symbols-outlined text-[#d8a34a] text-2xl">{{ mode === 'equipe' ? 'badge' : 'settings' }}</span>
+      {{ mode === 'equipe' ? 'Funcionários' : 'Configurações' }}
     </h1>
     <p class="text-sm text-[#827565] mt-1">
-      Gerencie funcionários, taxas de pagamento, adquirentes e alertas sanitários e de validade do sistema.
+      {{ mode === 'equipe'
+        ? 'Crie o acesso de quem usa o sistema e marque o que cada funcionário pode ver e fazer.'
+        : 'Taxas de pagamento, adquirentes e alertas sanitários e de validade do sistema.' }}
     </p>
   </div>
 
+  @if (mode === 'equipe') {
   <!-- Funcionários -->
   <app-section key="config.funcionarios" heading="Funcionários" icon="badge" [clip]="true">
     <span subtitle>
@@ -108,6 +111,7 @@
     </div>
     <app-paginator [pager]="pagerEmployees" />
   </app-section>
+  } @else {
 
   <!-- Taxas de Pagamento -->
   <app-section key="config.taxas" heading="Taxas de Pagamento" icon="credit_card" [clip]="true">
@@ -413,6 +417,7 @@
       </div>
     </form>
   </app-section>
+  }
 </div>
 
 <!-- Modal de edição completa da taxa -->
@@ -650,34 +655,63 @@
             <p class="text-[11px] text-[#827565] -mt-1">
               Marque o que este funcionário pode fazer. Consultar telas é liberado a todos; o dono da empresa sempre tem tudo.
             </p>
-            <div class="max-h-64 overflow-y-auto rounded-xl border border-[#e4e2df] divide-y divide-[#efeeeb]">
+            <div class="max-h-80 overflow-y-auto rounded-xl border border-[#e4e2df] divide-y divide-[#efeeeb]">
               @for (group of permissionGroups(); track group.name) {
-                <div class="p-3">
-                  <label class="flex items-center gap-2 text-[13px] font-bold text-[#1b1c1a] cursor-pointer">
+                @let selected = groupSelectedCount(group.items);
+                @let open = isPermissionGroupOpen(group.name);
+                <div>
+                  <div class="flex items-center gap-2 px-3 py-2.5 hover:bg-[#faf9f7]">
                     <input
                       type="checkbox"
-                      [checked]="groupSelectedCount(group.items) === group.items.length"
-                      [indeterminate]="groupSelectedCount(group.items) > 0 && groupSelectedCount(group.items) < group.items.length"
+                      [checked]="selected === group.items.length"
+                      [indeterminate]="selected > 0 && selected < group.items.length"
                       (change)="toggleGroup(group.items, $any($event.target).checked)"
                       [name]="'group-' + group.name"
+                      [attr.aria-label]="'Marcar todas de ' + group.name"
                       class="w-4 h-4 rounded border-[#e4e2df] text-[#d8a34a] focus:ring-[#d8a34a]/40 cursor-pointer"
                     />
-                    {{ group.name }}
-                  </label>
-                  <div class="mt-2 ml-6 flex flex-col gap-1.5">
-                    @for (permission of group.items; track permission.key) {
-                      <label class="flex items-start gap-2 text-sm text-[#1b1c1a] cursor-pointer" [title]="permission.description">
-                        <input
-                          type="checkbox"
-                          [checked]="hasEmployeePermission(permission.key)"
-                          (change)="toggleEmployeePermission(permission.key, $any($event.target).checked)"
-                          [name]="'perm-' + permission.key"
-                          class="mt-0.5 w-4 h-4 rounded border-[#e4e2df] text-[#d8a34a] focus:ring-[#d8a34a]/40 cursor-pointer"
-                        />
-                        <span>{{ permission.label }}</span>
-                      </label>
-                    }
+                    <button
+                      type="button"
+                      (click)="togglePermissionGroup(group.name)"
+                      [attr.aria-expanded]="open"
+                      class="flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <span class="text-[13px] font-bold text-[#1b1c1a]">{{ group.name }}</span>
+                      <span class="flex items-center gap-1.5">
+                        <span
+                          class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full"
+                          [class]="selected > 0 ? 'bg-[#d8a34a]/15 text-[#8a5a00]' : 'text-[#827565]'"
+                        >
+                          {{ selected }}/{{ group.items.length }}
+                        </span>
+                        <span
+                          class="material-symbols-outlined text-[20px] text-[#827565] transition-transform"
+                          [class.rotate-180]="open"
+                        >
+                          expand_more
+                        </span>
+                      </span>
+                    </button>
                   </div>
+                  @if (open) {
+                    <div class="pb-3 pl-9 pr-3 flex flex-col gap-2">
+                      @for (permission of group.items; track permission.key) {
+                        <label class="flex items-start gap-2 text-sm text-[#1b1c1a] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            [checked]="hasEmployeePermission(permission.key)"
+                            (change)="toggleEmployeePermission(permission.key, $any($event.target).checked)"
+                            [name]="'perm-' + permission.key"
+                            class="mt-0.5 w-4 h-4 rounded border-[#e4e2df] text-[#d8a34a] focus:ring-[#d8a34a]/40 cursor-pointer"
+                          />
+                          <span>
+                            {{ permission.label }}
+                            <span class="block text-[11px] text-[#827565] leading-snug">{{ permission.description }}</span>
+                          </span>
+                        </label>
+                      }
+                    </div>
+                  }
                 </div>
               }
             </div>

@@ -1,16 +1,11 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
+import { MenuSection, ScreenAccess } from '../../core/navigation/screens';
 import { AppStateService } from '../../core/services/app-state';
 
-interface MenuItem {
-  path: string;
-  label: string;
-  icon: string;
-  /** Rotas adicionais que também devem manter este item marcado como ativo. */
-  matchPaths?: string[];
-}
+type MenuItem = ScreenAccess;
 
 @Component({
   selector: 'app-sidebar',
@@ -38,26 +33,16 @@ export class Sidebar {
     { initialValue: this.router.url },
   );
 
-  protected readonly menuItems: MenuItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-    { path: '/produtos', label: 'Produtos', icon: 'restaurant' },
-    { path: '/kits', label: 'Kits de Churrasco', icon: 'outdoor_grill' },
-    { path: '/estoque', label: 'Estoque', icon: 'inventory_2' },
-    { path: '/compras', label: 'Compras / Entradas', icon: 'local_shipping' },
-    { path: '/vendas', label: 'Nova Venda / PDV', icon: 'point_of_sale' },
-    { path: '/historico-vendas', label: 'Histórico de Vendas', icon: 'receipt_long' },
-    {
-      path: '/financeiro',
-      label: 'Financeiro & DRE',
-      icon: 'payments',
-      matchPaths: ['/contas-pagar', '/clientes-receber', '/fechamento-mensal'],
-    },
-    { path: '/clientes', label: 'Clientes', icon: 'group' },
-    { path: '/relatorios', label: 'Relatórios', icon: 'analytics' },
-    { path: '/atividades', label: 'Atividades da Equipe', icon: 'fact_check' },   
-    { path: '/gestao-empresa', label: 'Gestão da Empresa', icon: 'domain' },
-     { path: '/configuracoes', label: 'Configurações', icon: 'settings' },
-  ];
+  /** Só as telas em que o usuário tem alguma permissão (o dono vê todas), agrupadas; seção vazia some. */
+  protected readonly menuSections = computed(() => {
+    const sections: { name: MenuSection; items: MenuItem[] }[] = [];
+    for (const item of this.appState.accessibleScreens()) {
+      const section = sections.find((s) => s.name === item.section);
+      if (section) section.items.push(item);
+      else sections.push({ name: item.section, items: [item] });
+    }
+    return sections;
+  });
 
   protected isActive(item: MenuItem): boolean {
     const url = this.currentUrl();

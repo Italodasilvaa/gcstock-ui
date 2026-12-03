@@ -67,6 +67,11 @@ export class Produtos {
     return this.appState.can(permission);
   }
 
+  /** Custo e margem ficam só para quem cadastra/edita produtos (e o administrador); a consulta é livre a todos. */
+  protected readonly canSeeCost = computed(
+    () => this.appState.isAdmin() || this.appState.canAny(PERMISSION.ProductsCreate, PERMISSION.ProductsEdit),
+  );
+
   protected readonly products = signal<ProductItem[]>([]);
   protected readonly isUploadingImage = signal(false);
   protected readonly searchTerm = signal('');
