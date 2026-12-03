@@ -187,6 +187,8 @@ export interface PurchaseEntry {
   /** Só tem sentido para compra paga e cancelada: o dinheiro devolvido pelo fornecedor. */
   refundStatus: 'nao_aplicavel' | 'pendente' | 'parcial' | 'devolvido';
   refundedAmount: number;
+  /** Valor total da compra: itens + frete (é o que sai do caixa). */
+  totalWithShipping?: number;
   refunds?: PurchaseRefund[] | null;
 }
 

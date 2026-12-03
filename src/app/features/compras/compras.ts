@@ -127,8 +127,18 @@ export class Compras {
   );
 
   protected readonly filteredTotalAmount = computed(() =>
-    this.filteredPurchases().reduce((sum, p) => sum + p.totalAmount, 0),
+    this.filteredPurchases().reduce((sum, p) => sum + this.purchaseTotal(p), 0),
   );
+
+  /** Valor total da compra: itens + frete (o frete sai do caixa junto com a compra). */
+  protected purchaseTotal(p: PurchaseEntry): number {
+    return p.totalWithShipping || Math.round((p.totalAmount + (p.shippingCost || 0)) * 100) / 100;
+  }
+
+  /** Total do formulário: itens + frete. */
+  protected formTotalWithShipping(): number {
+    return Math.round((this.totalItemsAmount() + (Number(this.form.shippingCost) || 0)) * 100) / 100;
+  }
 
   protected readonly totalItemsAmount = computed(() =>
     this.formItems().reduce((sum, item) => sum + item.quantity * item.unitCost, 0),
@@ -256,7 +266,7 @@ export class Compras {
 
   protected openRefundModal(purchase: PurchaseEntry): void {
     if (!this.appState.requirePermission(PERMISSION.PurchasesEdit)) return;
-    this.refundAmount = Math.max(0, Math.round((purchase.totalAmount - purchase.refundedAmount) * 100) / 100);
+    this.refundAmount = Math.max(0, Math.round((this.purchaseTotal(purchase) - purchase.refundedAmount) * 100) / 100);
     this.refundDate = todayLocalIso();
     this.refundNotes = '';
     this.refundTarget.set(purchase);
