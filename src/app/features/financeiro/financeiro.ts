@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { ApiDataService } from '../../core/services/api-data';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AppStateService } from '../../core/services/app-state';
@@ -10,12 +11,10 @@ import {
   AccountsPayableTitle,
   AccountsReceivableTitle,
   CardSettlementTitle,
-  Employee,
   FinancialSummary,
   LotProfit,
   MonthlyBalance,
-  PurchaseEntry,
-  SaleRecord,
+  MonthlyCash,
 } from '../../core/models/models';
 import { DateRange, emptyDateRange, isDateRangeActive, isWithinDateRange, todayLocalIso } from '../../core/utils/date-range';
 import { DateRangeFilter } from '../../shared/date-range-filter/date-range-filter';
@@ -23,7 +22,36 @@ import { formatQuantity } from '../../core/utils/format-quantity';
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
 
-type FinanceiroTab = 'resultado' | 'dre' | 'pagar' | 'receber' | 'cartoes' | 'mensal' | 'lotes' | 'balanco';
+type FinanceiroTab = 'resultado' | 'mensal' | 'pagar' | 'receber' | 'cartoes' | 'lotes';
+
+/** Abas do Financeiro, na ordem em que aparecem: primeiro as que respondem "deu lucro?", depois as do dia a dia. */
+const TABS: { id: FinanceiroTab; icon: string; label: string }[] = [
+  { id: 'resultado', icon: 'monitoring', label: 'Resultado' },
+  { id: 'mensal', icon: 'calendar_month', label: 'Mês a mês' },
+  { id: 'pagar', icon: 'trending_down', label: 'Contas a Pagar' },
+  { id: 'receber', icon: 'trending_up', label: 'Contas a Receber' },
+  { id: 'cartoes', icon: 'credit_card', label: 'Cartões' },
+  { id: 'lotes', icon: 'inventory_2', label: 'Lucro por Lote' },
+];
+
+/** Uma linha do "Mês a mês": o lucro do mês (competência) e o dinheiro do mês (caixa). */
+interface YearRow {
+  month: number;
+  /** Vendas já sem descontos e taxas de cartão. */
+  sales: number;
+  /** Tudo o que sai das vendas para chegar ao lucro: custo dos produtos vendidos, despesas, folha, perdas e taxas. */
+  costs: number;
+  profit: number;
+  moneyIn: number;
+  stockOut: number;
+  investmentOut: number;
+  expensesOut: number;
+  cashBalance: number;
+  /** Mês sem nenhum movimento: aparece apagado. */
+  empty: boolean;
+  /** Detalhe dos custos, para o tooltip. */
+  costsDetail: string;
+}
 
 /** Primeiro e último dia do mês atual (data local), no formato yyyy-MM-dd. */
 function currentMonthRange(): DateRange {
@@ -31,18 +59,6 @@ function currentMonthRange(): DateRange {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return { from: `${now.getFullYear()}-${month}-01`, to: `${now.getFullYear()}-${month}-${String(lastDay).padStart(2, '0')}` };
-}
-
-interface MonthlyBreakdownRow {
-  monthKey: string;
-  monthLabel: string;
-  sold: number;
-  purchased: number;
-  paid: number;
-  received: number;
-  /** Folha de pagamento do mês (soma do salário dos funcionários ativos) — não é um lançamento, é fixo por mês. */
-  payroll: number;
-  balance: number;
 }
 
 interface PayableFormModel {
@@ -96,24 +112,6 @@ function emptyReceivableForm(): ReceivableFormModel {
   };
 }
 
-/** Extrai a chave "aaaa-mm" de uma data ISO ("aaaa-mm-ddTHH:mm:ss..." ou "aaaa-mm-dd"). */
-function monthKeyFromIsoDate(isoDate: string): string | null {
-  if (!isoDate || isoDate.length < 7) {
-    return null;
-  }
-  return isoDate.slice(0, 7);
-}
-
-/** Converte uma chave "aaaa-mm" em um rótulo tipo "Setembro/2026". */
-function monthLabelFromKey(monthKey: string): string {
-  const [year, month] = monthKey.split('-').map(Number);
-  const label = new Date(year, month - 1, 1).toLocaleDateString('pt-BR', {
-    month: 'long',
-    year: 'numeric',
-  });
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
 @Component({
   selector: 'app-financeiro',
   imports: [FormsModule, DatePipe, DateRangeFilter, Paginator],
@@ -130,6 +128,7 @@ export class Financeiro implements OnInit {
     return this.appState.can(permission);
   }
 
+  protected readonly tabs = TABS;
   protected readonly activeTab = signal<FinanceiroTab>('resultado');
 
   // ---- Lucro por lote: receita líquida do que saiu de cada lote − custo do lote − perdas
@@ -152,24 +151,59 @@ export class Financeiro implements OnInit {
     };
   });
 
-  // ---- Balanço mensal: o resultado de cada mês do ano
-  protected readonly balanceYear = signal(new Date().getFullYear());
+  // ---- Mês a mês: o lucro de cada mês (competência) ao lado do dinheiro do mês (caixa)
+  protected readonly currentYear = new Date().getFullYear();
+  protected readonly balanceYear = signal(this.currentYear);
   protected readonly monthlyBalance = signal<MonthlyBalance[]>([]);
+  protected readonly monthlyCash = signal<MonthlyCash[]>([]);
   protected readonly isLoadingBalance = signal(false);
-  protected readonly balanceTotals = computed(() => {
-    const rows = this.monthlyBalance();
-    const sum = (pick: (m: MonthlyBalance) => number) => rows.reduce((s, m) => s + pick(m), 0);
+
+  protected readonly yearRows = computed<YearRow[]>(() => {
+    const cash = new Map(this.monthlyCash().map((c) => [c.month, c]));
+    return this.monthlyBalance().map((m) => {
+      const c = cash.get(m.month);
+      const detail = [
+        `Custo dos produtos vendidos: ${this.formatCurrency(m.costOfGoodsSold)}`,
+        `Despesas do dia a dia: ${this.formatCurrency(m.operatingExpenses)}`,
+        `Folha de pagamento: ${this.formatCurrency(m.payroll)}`,
+        `Perdas de estoque: ${this.formatCurrency(m.losses)}`,
+      ];
+      if (m.financialExpenses) detail.push(`Taxas de antecipação: ${this.formatCurrency(m.financialExpenses)}`);
+      const moneyIn = c?.moneyIn ?? 0;
+      const stockOut = c?.stockOut ?? 0;
+      const investmentOut = c?.investmentOut ?? 0;
+      const expensesOut = c?.expensesOut ?? 0;
+      return {
+        month: m.month,
+        sales: m.netRevenue,
+        costs: m.netRevenue - m.netResult,
+        profit: m.netResult,
+        moneyIn,
+        stockOut,
+        investmentOut,
+        expensesOut,
+        cashBalance: c?.balance ?? 0,
+        empty:
+          m.salesCount === 0 && m.operatingExpenses === 0 && m.losses === 0 && !moneyIn && !stockOut && !investmentOut && !expensesOut,
+        costsDetail: detail.join('\n'),
+      };
+    });
+  });
+
+  protected readonly yearTotals = computed(() => {
+    const rows = this.yearRows();
+    const sum = (pick: (r: YearRow) => number) => rows.reduce((s, r) => s + pick(r), 0);
     return {
-      salesCount: sum((m) => m.salesCount),
-      netRevenue: sum((m) => m.netRevenue),
-      costOfGoodsSold: sum((m) => m.costOfGoodsSold),
-      grossProfit: sum((m) => m.grossProfit),
-      operatingExpenses: sum((m) => m.operatingExpenses),
-      payroll: sum((m) => m.payroll),
-      losses: sum((m) => m.losses),
-      netResult: sum((m) => m.netResult),
-      purchasesTotal: sum((m) => m.purchasesTotal),
-      capitalExpenses: sum((m) => m.capitalExpenses),
+      sales: sum((r) => r.sales),
+      costs: sum((r) => r.costs),
+      profit: sum((r) => r.profit),
+      moneyIn: sum((r) => r.moneyIn),
+      stockOut: sum((r) => r.stockOut),
+      investmentOut: sum((r) => r.investmentOut),
+      expensesOut: sum((r) => r.expensesOut),
+      cashBalance: sum((r) => r.cashBalance),
+      /** Saldo do caixa no fim do ano escolhido (no ano atual, é o saldo de hoje: meses futuros não têm movimento). */
+      closingCash: this.monthlyCash().at(-1)?.closingBalance ?? 0,
     };
   });
 
@@ -199,14 +233,15 @@ export class Financeiro implements OnInit {
 
   private loadMonthlyBalance(year: number): void {
     this.isLoadingBalance.set(true);
-    this.api.getMonthlyBalance(year).subscribe({
-      next: (list) => {
-        this.monthlyBalance.set(list);
+    forkJoin([this.api.getMonthlyBalance(year), this.api.getMonthlyCash(year)]).subscribe({
+      next: ([balance, cash]) => {
+        this.monthlyBalance.set(balance);
+        this.monthlyCash.set(cash);
         this.isLoadingBalance.set(false);
       },
       error: (err) => {
         this.isLoadingBalance.set(false);
-        this.appState.notifyLoadError(err, 'o balanço mensal');
+        this.appState.notifyLoadError(err, 'o resumo mês a mês');
       },
     });
   }
@@ -221,12 +256,25 @@ export class Financeiro implements OnInit {
     return range.from === current.from && range.to === current.to;
   });
 
+  /** "Como chegamos no lucro": vendas e o que sai delas. Linhas zeradas somem (o custo dos produtos fica sempre). */
+  protected readonly resultLines = computed(() => {
+    const s = this.summary();
+    if (!s) return [];
+    const lines: { label: string; hint: string; value: number; kind: 'base' | 'minus' | 'subtotal' }[] = [
+      { label: 'Vendas', hint: `${s.salesCount} venda(s), já sem descontos e taxas de cartão`, value: s.netRevenue, kind: 'base' },
+      { label: 'Custo dos produtos vendidos', hint: 'O que você pagou pelos produtos que saíram', value: s.costOfGoodsSold, kind: 'minus' },
+      { label: 'Lucro bruto', hint: `Margem de ${this.formatPercent(s.grossMarginPercent)}`, value: s.grossProfit, kind: 'subtotal' },
+      { label: 'Despesas do dia a dia', hint: 'Luz, água, aluguel, internet, serviços…', value: s.operatingExpenses, kind: 'minus' },
+      { label: 'Folha de pagamento', hint: 'Salários dos funcionários ativos', value: s.payroll, kind: 'minus' },
+      { label: 'Perdas de estoque', hint: 'Produtos vencidos, quebrados ou estragados', value: s.losses, kind: 'minus' },
+      { label: 'Taxas de antecipação', hint: 'Custo de antecipar recebíveis de cartão', value: s.financialExpenses ?? 0, kind: 'minus' },
+    ];
+    return lines.filter((l, i) => l.kind !== 'minus' || l.value !== 0 || i === 1);
+  });
+
   protected readonly payables = signal<AccountsPayableTitle[]>([]);
   protected readonly receivables = signal<AccountsReceivableTitle[]>([]);
   protected readonly cardSettlements = signal<CardSettlementTitle[]>([]);
-  protected readonly sales = signal<SaleRecord[]>([]);
-  protected readonly purchases = signal<PurchaseEntry[]>([]);
-  protected readonly employees = signal<Employee[]>([]);
 
   protected readonly dateRange = signal<DateRange>(emptyDateRange());
   protected readonly isDateFilterActive = computed(() => isDateRangeActive(this.dateRange()));
@@ -248,8 +296,6 @@ export class Financeiro implements OnInit {
     switch (this.activeTab()) {
       case 'cartoes':
         return 'Data da venda';
-      case 'mensal':
-        return 'Meses';
       default:
         return 'Vencimento';
     }
@@ -263,8 +309,6 @@ export class Financeiro implements OnInit {
         return `Exibindo ${this.filteredReceivables().length} de ${this.receivables().length} contas a receber pelo vencimento.`;
       case 'cartoes':
         return `Exibindo ${this.filteredCardSettlements().length} de ${this.cardSettlements().length} vendas em cartão.`;
-      case 'mensal':
-        return 'Exibindo apenas os meses dentro do período selecionado.';
       default:
         return 'Indicadores calculados apenas com os títulos que vencem no período selecionado.';
     }
@@ -277,22 +321,12 @@ export class Financeiro implements OnInit {
       if (this.activeTab() === 'lotes') this.loadLotProfits(this.lotRange());
     });
     effect(() => {
-      if (this.activeTab() === 'balanco') this.loadMonthlyBalance(this.balanceYear());
+      if (this.activeTab() === 'mensal') this.loadMonthlyBalance(this.balanceYear());
     });
     this.refreshPayables();
     this.refreshReceivables();
     this.refreshCardSettlements();
-    this.api.getSales().subscribe((list) => this.sales.set(list));
-    this.api.getPurchases().subscribe((list) => this.purchases.set(list));
-    this.api.getEmployees().subscribe((list) => this.employees.set(list));
   }
-
-  /** Custo fixo mensal com a equipe — somado automaticamente ao fechamento, sem precisar lançar nada. */
-  protected readonly totalMonthlyPayroll = computed(() =>
-    this.employees()
-      .filter((e) => e.active)
-      .reduce((sum, e) => sum + e.salary, 0),
-  );
 
   protected readonly isPayableModalOpen = signal(false);
   protected readonly isReceivableModalOpen = signal(false);
@@ -329,10 +363,6 @@ export class Financeiro implements OnInit {
       .reduce((sum, r) => sum + r.netAmount, 0),
   );
 
-  protected readonly projectedBalance = computed(
-    () => this.totalReceivableOpen() - this.totalPayableOpen(),
-  );
-
   protected readonly pendingCardSettlements = computed(() =>
     this.filteredCardSettlements().filter((c) => c.status === 'a_liquidar'),
   );
@@ -341,80 +371,9 @@ export class Financeiro implements OnInit {
     this.pendingCardSettlements().reduce((sum, c) => sum + c.netAmount, 0),
   );
 
-  // Visão Mensal
-  protected readonly monthlyBreakdown = computed<MonthlyBreakdownRow[]>(() => {
-    const rows = new Map<string, MonthlyBreakdownRow>();
-
-    const getRow = (monthKey: string | null): MonthlyBreakdownRow | null => {
-      if (!monthKey) {
-        return null;
-      }
-      let row = rows.get(monthKey);
-      if (!row) {
-        row = {
-          monthKey,
-          monthLabel: monthLabelFromKey(monthKey),
-          sold: 0,
-          purchased: 0,
-          paid: 0,
-          received: 0,
-          payroll: 0,
-          balance: 0,
-        };
-        rows.set(monthKey, row);
-      }
-      return row;
-    };
-
-    // Garante que o mês atual sempre apareça, mesmo sem nenhum lançamento ainda — a folha de
-    // pagamento é um custo fixo que existe todo mês, independente de ter movimento ou não.
-    getRow(todayLocalIso().slice(0, 7));
-
-    for (const sale of this.sales()) {
-      const row = getRow(monthKeyFromIsoDate(sale.timestamp));
-      if (row) {
-        row.sold += sale.total;
-      }
-    }
-
-    for (const purchase of this.purchases()) {
-      const row = getRow(monthKeyFromIsoDate(purchase.entryDate));
-      if (row) {
-        row.purchased += purchase.totalAmount;
-      }
-    }
-
-    for (const payable of this.payables()) {
-      if (payable.status === 'pago' && payable.paidDate) {
-        const row = getRow(monthKeyFromIsoDate(payable.paidDate));
-        if (row) {
-          row.paid += payable.amount;
-        }
-      }
-    }
-
-    for (const receivable of this.receivables()) {
-      if (receivable.status === 'recebido' && receivable.receivedDate) {
-        const row = getRow(monthKeyFromIsoDate(receivable.receivedDate));
-        if (row) {
-          row.received += receivable.netAmount;
-        }
-      }
-    }
-
-    const payroll = this.totalMonthlyPayroll();
-    const { from, to } = this.dateRange();
-    const fromMonth = from.slice(0, 7);
-    const toMonth = to.slice(0, 7);
-    return Array.from(rows.values())
-      .filter((row) => (!fromMonth || row.monthKey >= fromMonth) && (!toMonth || row.monthKey <= toMonth))
-      .map((row) => ({ ...row, payroll, balance: row.sold + row.received - row.paid - payroll }))
-      .sort((a, b) => b.monthKey.localeCompare(a.monthKey));
-  });
-
   ngOnInit(): void {
     const initialTab = this.route.snapshot.data['initialTab'] as FinanceiroTab | undefined;
-    this.activeTab.set(initialTab ?? 'dre');
+    this.activeTab.set(initialTab && TABS.some((t) => t.id === initialTab) ? initialTab : 'resultado');
   }
 
   private refreshPayables(): void {
@@ -463,11 +422,10 @@ export class Financeiro implements OnInit {
   protected expenseLabel(category: string): string {
     switch (category) {
       case 'outros':
-        return 'Despesas operacionais';
+        return 'Despesas do dia a dia';
       case 'equipamento':
-        return 'Equipamentos';
       case 'investimento':
-        return 'Investimentos';
+        return 'Investimentos na loja';
       default:
         return category;
     }
@@ -475,17 +433,6 @@ export class Financeiro implements OnInit {
 
   protected setTab(tab: FinanceiroTab): void {
     this.activeTab.set(tab);
-  }
-
-  // Visão Mensal
-  protected monthlyEntriesBarWidth(row: MonthlyBreakdownRow): number {
-    const max = Math.max(row.purchased, row.paid, 1);
-    return (row.purchased / max) * 100;
-  }
-
-  protected monthlyExitsBarWidth(row: MonthlyBreakdownRow): number {
-    const max = Math.max(row.purchased, row.paid, 1);
-    return (row.paid / max) * 100;
   }
 
   protected formatCurrency(value: number): string {
@@ -520,11 +467,10 @@ export class Financeiro implements OnInit {
       case 'compras':
         return 'Compras';
       case 'equipamento':
-        return 'Equipamento';
       case 'investimento':
-        return 'Investimento';
+        return 'Investimento na loja';
       case 'outros':
-        return 'Outros';
+        return 'Dia a dia';
     }
   }
 

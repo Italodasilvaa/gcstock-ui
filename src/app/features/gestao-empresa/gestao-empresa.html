@@ -26,24 +26,20 @@
 
   <!-- Dados cadastrais da empresa -->
   @if (company(); as c) {
-    <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-[#1b1c1a]">Dados da Empresa</h2>
-          <p class="text-xs text-[#827565]">Informações cadastrais da empresa ativa.</p>
-        </div>
-        @if (canEditCompany()) {
-          <button
-            type="button"
-            (click)="openCompanyForm()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#d8a34a] hover:bg-[#ffdeae]/30 text-[#7f5700] text-xs font-bold rounded-lg cursor-pointer transition-colors shrink-0"
-          >
-            <span class="material-symbols-outlined text-[16px]">edit</span>
-            Editar dados
-          </button>
-        }
-      </div>
-      <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 text-sm">
+    <app-section key="gestao.dados" heading="Dados da Empresa" [startCollapsed]="true">
+      <span subtitle>Informações cadastrais da empresa ativa.</span>
+      @if (canEditCompany()) {
+        <button
+          actions
+          type="button"
+          (click)="openCompanyForm()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-[#d8a34a] hover:bg-[#ffdeae]/30 text-[#7f5700] text-xs font-bold rounded-lg cursor-pointer transition-colors shrink-0"
+        >
+          <span class="material-symbols-outlined text-[16px]">edit</span>
+          Editar dados
+        </button>
+      }
+      <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 text-sm p-4 md:p-6">
         <div>
           <dt class="text-[11px] font-bold uppercase tracking-wide text-[#827565]">Razão social</dt>
           <dd class="text-[#1b1c1a] font-medium break-words">{{ c.corporateName || '—' }}</dd>
@@ -77,7 +73,7 @@
           <dd class="text-[#1b1c1a] font-medium">{{ c.createdAt | date: 'dd/MM/yyyy' }}</dd>
         </div>
       </dl>
-    </div>
+    </app-section>
   }
 
   @if (isCompanyFormOpen()) {
@@ -157,58 +153,129 @@
     </div>
   }
 
-  <!-- Saúde financeira hoje -->
-  @if (cash(); as c) {
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-      <div class="bg-[#0F1F3D] rounded-xl md:rounded-2xl p-4 col-span-2 lg:col-span-1">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-[#A0B0CB]">Caixa hoje</p>
-        <p class="text-2xl font-black mt-1" [class]="c.currentBalance >= 0 ? 'text-[#d8a34a]' : 'text-[#ff8a80]'">{{ formatCurrency(c.currentBalance) }}</p>
-        <p class="text-[11px] text-[#A0B0CB] mt-0.5">aportes + vendas recebidas − notas de entrada − despesas pagas</p>
+  <!-- A empresa hoje: um caixa único; produtos e investimento na loja separados -->
+  @if (capital(); as k) {
+    <app-section key="gestao.resumo" heading="Situação da Empresa">
+      <span subtitle>Um caixa só; produtos e investimento na loja separados.</span>
+    <div class="flex flex-col gap-4 p-4 md:p-6">
+      <!-- Caixa único -->
+      <div class="bg-[#0F1F3D] rounded-xl md:rounded-2xl p-4 md:p-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wide text-[#A0B0CB]">Caixa da empresa hoje</p>
+          <p class="text-3xl md:text-4xl font-black mt-1" [class]="k.cash >= 0 ? 'text-[#d8a34a]' : 'text-[#ff8a80]'">{{ formatCurrency(k.cash) }}</p>
+          <p class="text-[11px] text-[#A0B0CB] mt-1">Um caixa só. Abaixo, para onde o dinheiro foi desde {{ k.since | date: 'dd/MM/yyyy' }}.</p>
+        </div>
+        <div class="flex gap-6 text-right">
+          <div>
+            <p class="text-[11px] uppercase font-semibold text-[#A0B0CB]">A receber</p>
+            <p class="text-base font-black text-white">{{ formatCurrency(k.toReceive) }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase font-semibold text-[#A0B0CB]">A pagar</p>
+            <p class="text-base font-black text-white">{{ formatCurrency(k.toPay) }}</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase font-semibold text-[#A0B0CB]">Aportes</p>
+            <p class="text-base font-black text-white">{{ formatCurrency(k.contributions) }}</p>
+          </div>
+        </div>
       </div>
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-[#827565]">A receber</p>
-        <p class="text-xl font-black text-[#1a7f37] mt-1">{{ formatCurrency(c.toReceive) }}</p>
-        <p class="text-[11px] text-[#827565] mt-0.5">cartão e fiado ainda não recebidos</p>
-      </div>
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-[#827565]">A pagar</p>
-        <p class="text-xl font-black text-[#ba1a1a] mt-1">{{ formatCurrency(c.toPay) }}</p>
-        <p class="text-[11px] text-[#827565] mt-0.5">compras {{ formatCurrency(c.purchasesUnpaid) }} (já fora do caixa) · vencido {{ formatCurrency(c.overduePayable) }}</p>
-      </div>
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-[#827565]">Estoque (a custo)</p>
-        <p class="text-xl font-black text-[#1b1c1a] mt-1">{{ formatCurrency(c.stockValue) }}</p>
-        <p class="text-[11px] text-[#827565] mt-0.5">mercadoria parada em estoque</p>
-      </div>
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4">
-        <p class="text-[11px] font-bold uppercase tracking-wide text-[#827565]">Patrimônio de curto prazo</p>
-        <p class="text-xl font-black mt-1" [class]="netWorth() >= 0 ? 'text-[#1b1c1a]' : 'text-[#ba1a1a]'">{{ formatCurrency(netWorth()) }}</p>
-        <p class="text-[11px] text-[#827565] mt-0.5">caixa + a receber + estoque − despesas a pagar</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Produtos (giro) -->
+        <div class="rounded-xl border border-[#e4e2df] p-4 md:p-5 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#d8a34a] text-[22px]">inventory_2</span>
+            <div>
+              <h2 class="text-base font-bold text-[#1b1c1a]">Produtos</h2>
+              <p class="text-[11px] text-[#827565]">O estoque gira: compra, vende e o lucro volta para o caixa.</p>
+            </div>
+          </div>
+          <div class="flex flex-col text-sm">
+            <div class="flex justify-between py-2 border-b border-[#efeeeb]">
+              <span class="text-[#4f4537]">Comprado em produtos</span>
+              <span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(k.productPurchases) }}</span>
+            </div>
+            <div class="flex justify-between py-2">
+              <span class="text-[#4f4537]">Vendas</span>
+              <span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(k.productSales) }}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[#efeeeb]">
+              <span class="text-[#4f4537]">(−) Custo do que foi vendido</span>
+              <span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-k.costOfGoodsSold) }}</span>
+            </div>
+            <div class="flex justify-between py-2 bg-[#faf9f7] -mx-2 px-2 rounded">
+              <span class="font-bold text-[#1b1c1a]">(=) Lucro dos produtos</span>
+              <span class="font-bold" [class]="k.productProfit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(k.productProfit) }}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-[#efeeeb]">
+              <span class="text-[#4f4537]">(−) Despesas do dia a dia, folha e perdas</span>
+              <span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-k.operatingCosts) }}</span>
+            </div>
+            <div class="flex justify-between py-2.5">
+              <span class="font-black text-[#1b1c1a]">(=) Lucro da loja</span>
+              <span class="font-black" [class]="k.netProfit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(k.netProfit) }}</span>
+            </div>
+          </div>
+          <p class="text-xs text-[#4f4537] border-t border-[#efeeeb] pt-3">
+            Estoque hoje: <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(k.stockValue) }}</span>
+            <span class="text-[#827565]">— produtos comprados e ainda não vendidos, a preço de custo.</span>
+          </p>
+        </div>
+
+        <!-- Investimento na loja -->
+        <div class="rounded-xl border border-[#e4e2df] p-4 md:p-5 flex flex-col gap-3">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#7f5700] text-[22px]">storefront</span>
+            <div>
+              <h2 class="text-base font-bold text-[#1b1c1a]">Investimento na loja</h2>
+              <p class="text-[11px] text-[#827565]">Montagem, móveis, máquinas e reformas. Não entra no lucro.</p>
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase font-semibold text-[#827565]">Total investido</p>
+            <p class="text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(k.investments) }}</p>
+          </div>
+          @if (payback(); as pb) {
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="font-semibold text-[#4f4537]">Já pago pelo lucro da loja</span>
+                <span class="font-bold" [class]="pb.percent >= 100 ? 'text-[#2e7d32]' : 'text-[#1b1c1a]'">{{ pb.percent }}%</span>
+              </div>
+              <div class="h-3 w-full rounded-full bg-[#efeeeb] overflow-hidden">
+                <div class="h-full rounded-full bg-[#2e7d32]" [style.width.%]="pb.percent"></div>
+              </div>
+              <p class="text-xs text-[#827565]">
+                @if (pb.missing > 0) {
+                  Faltam <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(pb.missing) }}</span> de lucro para o investimento se pagar.
+                } @else {
+                  <span class="font-bold text-[#2e7d32]">O investimento já se pagou</span> com o lucro da loja.
+                }
+              </p>
+            </div>
+          } @else {
+            <p class="text-xs text-[#827565]">
+              Nenhum investimento lançado ainda. Lance em Novo Lançamento &gt; categoria "Investimento na loja".
+            </p>
+          }
+        </div>
       </div>
     </div>
+    </app-section>
   } @else if (isLoadingCash()) {
     <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-6 text-center text-sm text-[#827565]">
-      Carregando a saúde financeira...
-    </div>
-  } @else {
-    <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-6 text-center">
-      <span class="material-symbols-outlined text-[28px] text-[#d3c4b2]">monitoring</span>
-      <p class="text-sm font-semibold text-[#1b1c1a] mt-1">Sem dados financeiros para exibir</p>
-      <p class="text-xs text-[#827565] mt-0.5">Não há informações de caixa para o período selecionado.</p>
+      Carregando...
     </div>
   }
 
   <!-- Caixa da empresa no período -->
-  <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs">
-    <div class="p-4 md:p-6 pb-0">
-      <h2 class="text-base font-bold text-[#1b1c1a]">Caixa da Empresa</h2>
-      <p class="text-xs text-[#827565] mt-0.5">
+  <app-section key="gestao.caixa" heading="Extrato do Caixa">
+    <span subtitle>
         Entra: aportes, vendas recebidas (dinheiro, Pix, débito) e cartão/fiado quando liquidados. Sai: toda nota de entrada
-        (compra) na data da entrada, paga ou não, e equipamentos/despesas quando pagos (dar baixa). A folha ({{ formatCurrency(totalMonthlyPayroll()) }}/mês) não é descontada do caixa.
-      </p>
-      <div class="mt-4">
-        <app-date-range-filter label="Período do extrato" [(range)]="cashRange" />
-      </div>
+        (compra) na data da entrada, paga ou não, e investimentos/despesas quando pagos (dar baixa). A folha ({{ formatCurrency(totalMonthlyPayroll()) }}/mês) não é descontada do caixa.
+    </span>
+    <div class="px-4 md:px-6 pt-4">
+      <app-date-range-filter label="Período do extrato" [(range)]="cashRange" />
     </div>
 
     @if (cash(); as c) {
@@ -229,7 +296,7 @@
             <p class="text-[11px] uppercase font-semibold text-[#ba1a1a]">Saídas (−)</p>
             <p class="text-lg font-black text-[#ba1a1a]">{{ formatCurrency(c.totalOut) }}</p>
             <p class="text-[11px] text-[#827565]">
-              compras {{ formatCurrency(c.purchasesPaid) }} · equip. {{ formatCurrency(c.equipmentPaid) }} · despesas {{ formatCurrency(c.expensesPaid) }}
+              estoque {{ formatCurrency(c.purchasesPaid) }} · investimentos {{ formatCurrency(c.equipmentPaid) }} · despesas {{ formatCurrency(c.expensesPaid) }}
             </p>
           </div>
           <div class="rounded-xl bg-[#0F1F3D]/5 border border-[#0F1F3D]/20 p-3">
@@ -271,16 +338,11 @@
     } @else {
       <p class="p-6 text-sm text-[#827565]">Carregando caixa...</p>
     }
-  </div>
+  </app-section>
 
   <!-- Aportes de capital -->
-  <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs">
-    <div class="p-4 md:p-6 pb-0">
-      <h2 class="text-base font-bold text-[#1b1c1a]">Aportes de Capital</h2>
-      <p class="text-xs text-[#827565] mt-0.5">
-        Dinheiro que você colocou na empresa. Entra no caixa como valor positivo e não conta como lucro.
-      </p>
-    </div>
+  <app-section key="gestao.aportes" heading="Aportes de Capital">
+    <span subtitle>Dinheiro que você colocou na empresa. Entra no caixa como valor positivo e não conta como lucro.</span>
     <div class="overflow-x-auto p-4 md:p-6">
       <table class="w-full text-sm border-separate border-spacing-y-1.5 min-w-[520px]">
         <thead>
@@ -333,7 +395,7 @@
       </table>
     </div>
     <app-paginator [pager]="pagerContributions" />
-  </div>
+  </app-section>
 
   <!-- Atalho para o fechamento mensal -->
   <div
@@ -344,7 +406,7 @@
       <div>
         <p class="text-white font-bold text-sm">Quer saber se deu lucro ou prejuízo no mês?</p>
         <p class="text-[#A0B0CB] text-xs mt-0.5">
-          A Visão Mensal em Financeiro &amp; DRE já soma vendas, compras, despesas gerais e folha de pagamento.
+          O Mês a mês do Financeiro mostra, para cada mês, o lucro e o dinheiro que entrou e saiu.
         </p>
       </div>
     </div>
@@ -353,21 +415,20 @@
       (click)="goToMonthlyClosing()"
       class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 bg-[#d8a34a] hover:bg-[#c79238] text-[#583b00] text-xs font-bold rounded-lg cursor-pointer transition-colors"
     >
-      Ver Fechamento Mensal
+      Ver mês a mês
       <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
     </button>
   </div>
 
   <!-- Lista de despesas gerais -->
-  <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs">
-    <div class="p-4 md:p-6 pb-0">
-      <h2 class="text-base font-bold text-[#1b1c1a]">Despesas Gerais</h2>
-      <p class="text-xs text-[#827565] mt-0.5">
-        Equipamentos e outros gastos que não são compra de produto. Saem do caixa quando você dá baixa — também aparecem
-        em Financeiro &amp; DRE &gt; Contas a Pagar. <strong>Equipamento</strong> (máquinas e itens comprados com o capital)
-        não pesa no resultado; <strong>Despesa geral</strong> pesa. Mude a categoria na própria linha.
-      </p>
-      <div class="mt-4">
+  <app-section key="gestao.despesas" heading="Despesas e Investimentos">
+    <span subtitle>
+        Gastos que não são compra de produto. Saem do caixa quando você dá baixa e também aparecem em Financeiro &gt; Contas a
+        Pagar. <strong>Despesa do dia a dia</strong> (luz, água, aluguel) diminui o lucro; <strong>Investimento na loja</strong>
+        (montagem, móveis, máquinas) não diminui. Mude a categoria na própria linha.
+    </span>
+    <div class="px-4 md:px-6 pt-4">
+      <div>
         <app-date-range-filter label="Vencimento" [(range)]="dateRange" />
       </div>
       @if (filteredExpenses().length !== expenses().length) {
@@ -408,8 +469,8 @@
                   class="px-2 py-1 rounded-full text-[11px] font-bold border bg-white cursor-pointer"
                   [class]="categoryBadgeClass(item.category)"
                 >
-                  <option value="outros">Despesa geral</option>
-                  <option value="equipamento">Equipamento</option>
+                  <option value="outros">Dia a dia</option>
+                  <option value="equipamento">Investimento</option>
                 </select>
               </td>
               <td class="px-3 py-3 text-[#4f4537] whitespace-nowrap">{{ item.dueDate | date: 'dd/MM/yyyy' }}</td>
@@ -473,26 +534,20 @@
       </table>
     </div>
     <app-paginator [pager]="pagerExpenses" />
-  </div>
+  </app-section>
 
   <!-- Folha de Pagamento -->
-  <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs overflow-hidden">
-    <div class="p-4 md:p-6 pb-0 flex items-center justify-between flex-wrap gap-3">
-      <div>
-        <h2 class="text-base font-bold text-[#1b1c1a]">Folha de Pagamento</h2>
-        <p class="text-xs text-[#827565] mt-0.5">
-          Somada automaticamente todo mês — edite o salário de cada um em Configurações &gt; Funcionários.
-        </p>
-      </div>
-      <button
-        type="button"
-        (click)="goToEmployees()"
-        class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F1F3D] border border-[#e4e2df] hover:bg-[#f5f3f0] rounded-lg px-3 py-2 cursor-pointer transition-colors"
-      >
-        <span class="material-symbols-outlined text-[16px]">manage_accounts</span>
-        Gerenciar Funcionários
-      </button>
-    </div>
+  <app-section key="gestao.folha" heading="Folha de Pagamento" [startCollapsed]="true">
+    <span subtitle>Somada automaticamente todo mês — edite o salário de cada um em Configurações &gt; Funcionários.</span>
+    <button
+      actions
+      type="button"
+      (click)="goToEmployees()"
+      class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F1F3D] border border-[#e4e2df] hover:bg-[#f5f3f0] rounded-lg px-3 py-2 cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[16px]">manage_accounts</span>
+      Gerenciar Funcionários
+    </button>
 
     <div class="p-4 md:p-6">
       @if (activeEmployees().length === 0) {
@@ -515,7 +570,7 @@
         </div>
       }
     </div>
-  </div>
+  </app-section>
 </div>
 
 <!-- Modal: Novo Lançamento -->

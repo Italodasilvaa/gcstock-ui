@@ -534,6 +534,49 @@ export interface CashSummary {
   movements: CashMovement[];
 }
 
+/** Dinheiro de um mês (regime de caixa), separado pelo destino de cada saída. */
+export interface MonthlyCash {
+  month: number;
+  /** Aportes, vendas recebidas, títulos recebidos e devoluções de fornecedor. */
+  moneyIn: number;
+  /** Compras de produtos (viram estoque). */
+  stockOut: number;
+  /** Investimentos na loja (montagem, móveis, máquinas). */
+  investmentOut: number;
+  /** Despesas do dia a dia pagas e dinheiro devolvido a clientes. */
+  expensesOut: number;
+  /** Entrou − saiu no mês. */
+  balance: number;
+  /** Saldo do caixa no último dia do mês. */
+  closingBalance: number;
+}
+
+/** A empresa desde o início: um caixa único e, separados, os produtos (giro) e o investimento na loja. */
+export interface CapitalOverview {
+  /** Primeiro movimento da empresa (yyyy-MM-dd). */
+  since: string;
+  /** Saldo do caixa hoje. */
+  cash: number;
+  toReceive: number;
+  /** Despesas e investimentos ainda não pagos (compras a prazo já saíram do caixa). */
+  toPay: number;
+  contributions: number;
+  /** Tudo o que foi comprado em produtos (com frete). */
+  productPurchases: number;
+  /** Vendas já sem descontos e taxas de cartão. */
+  productSales: number;
+  costOfGoodsSold: number;
+  /** Vendas − custo do que foi vendido. */
+  productProfit: number;
+  stockValue: number;
+  /** Despesas do dia a dia, folha, perdas e taxas de antecipação. */
+  operatingCosts: number;
+  /** Lucro da loja: lucro dos produtos − operatingCosts. */
+  netProfit: number;
+  /** Total investido na loja (montagem, móveis, máquinas). */
+  investments: number;
+}
+
 export interface CancelSaleResult {
   sale: SaleHistory;
   /** Aviso quando algo não pôde ser desfeito (ex.: item antigo sem vínculo com o cadastro). */
@@ -705,7 +748,7 @@ export interface Employee {
   role: 'admin' | 'gerente' | 'operador';
   active: boolean;
   createdAt: string;
-  /** Salário mensal — somado automaticamente ao fechamento mensal (Financeiro &amp; DRE &gt; Visão Mensal). */
+  /** Salário mensal — somado automaticamente ao lucro de cada mês (Financeiro > Resultado e Mês a mês). */
   salary: number;
   /** Permissões granulares do funcionário (ver PERMISSION). Só o dono as define. */
   permissions: string[];
