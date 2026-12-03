@@ -551,6 +551,88 @@ export interface MonthlyCash {
   closingBalance: number;
 }
 
+/** Movimento de dinheiro na gaveta fora das vendas. */
+export interface CashRegisterMovement {
+  id: string;
+  createdAt: string;
+  createdBy: string;
+  /** sangria (sai) | reforco (entra) | recebimento_fiado (cliente pagou fiado em dinheiro, entra) */
+  kind: 'sangria' | 'reforco' | 'recebimento_fiado';
+  amount: number;
+  reason: string;
+}
+
+export interface PaymentModeTotal {
+  mode: string;
+  count: number;
+  total: number;
+}
+
+/** Turno aberto de um caixa, sem valores. */
+export interface CashSessionBrief {
+  sessionId: string;
+  openedAt: string;
+  openedBy: string;
+}
+
+/** Caixa da loja (a gaveta): "Caixa 1", "Caixa 2"... e o turno aberto nele, se houver. */
+export interface CashPoint {
+  id: string;
+  name: string;
+  active: boolean;
+  openSession: CashSessionBrief | null;
+}
+
+/**
+ * Turno de um caixa. Esperado = troco inicial + vendas em dinheiro + fiado recebido em dinheiro + reforços − sangrias −
+ * dinheiro devolvido a clientes. difference = contado − esperado (negativo = faltou).
+ */
+export interface CashRegister {
+  id: string;
+  cashRegisterId: string;
+  cashRegisterName: string;
+  status: 'aberto' | 'fechado';
+  openedAt: string;
+  openedBy: string;
+  openingAmount: number;
+  closedAt: string | null;
+  closedBy: string | null;
+  cashSales: number;
+  clientCashPayments: number;
+  reinforcements: number;
+  withdrawals: number;
+  cashRefunds: number;
+  expectedCash: number;
+  countedAmount: number | null;
+  difference: number | null;
+  notes: string | null;
+  salesCount: number;
+  salesTotal: number;
+  salesByMode: PaymentModeTotal[];
+  movements: CashRegisterMovement[];
+}
+
+/** O que um operador fez no dia, somando os caixas em que trabalhou. */
+export interface OperatorDay {
+  name: string;
+  salesCount: number;
+  salesTotal: number;
+  cashSales: number;
+  salesByMode: PaymentModeTotal[];
+  clientCashPayments: number;
+  reinforcements: number;
+  withdrawals: number;
+  cashRefunds: number;
+}
+
+/** Resumo do dia. isFullView = administrador (todos os caixas e operadores); senão, só o que o usuário fez. */
+export interface CashDaySummary {
+  date: string;
+  isFullView: boolean;
+  sessions: CashRegister[];
+  operators: OperatorDay[];
+}
+
 /** A empresa desde o início: um caixa único e, separados, os produtos (giro) e o investimento na loja. */
 export interface CapitalOverview {
   /** Primeiro movimento da empresa (yyyy-MM-dd). */

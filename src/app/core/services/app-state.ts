@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthSession, CompanyTenant } from '../models/models';
+import { SCREENS } from '../navigation/screens';
 import { ApiDataService } from './api-data';
 import { TokenStorageService } from './token-storage';
 import { httpErrorMessage } from '../utils/http-error';
@@ -132,13 +133,44 @@ export class AppStateService {
     return !!user && !user.employeeId;
   }
 
+  /** Administrador: o dono ou funcionário com perfil Administrador. Só ele vê os valores de todos os caixas. */
+  isAdmin(): boolean {
+    return this.isOwner() || this.session()?.user.role === 'admin';
+  }
+
   /**
-   * Tela inicial depois do login: dono e funcionário Administrador abrem o Dashboard;
-   * os demais perfis (gerente, operador) vão direto para o PDV.
+   * Para onde ir logo depois de entrar: funcionário que abre caixa, com todos os caixas fechados, vai para a tela do
+   * caixa (abre e segue para as vendas). Os demais seguem para a tela inicial normal.
+   */
+  afterLoginRoute(): Observable<string> {
+    const home = this.homeRoute();
+    if (this.isOwner() || !this.can('caixa.operar') || !this.canAccessScreen('/caixa-dia')) return of(home);
+    return this.api.getCashPoints().pipe(
+      map((points) => (points.some((p) => p.active && p.openSession) ? home : '/caixa-dia')),
+      catchError(() => of(home)),
+    );
+  }
+
+  /** O usuário pode abrir a tela (tem alguma das permissões dela)? Rota fora do menu: sempre pode. */
+  canAccessScreen(path: string): boolean {
+    const screen = SCREENS.find((s) => s.path === path);
+    return !screen || screen.access.length === 0 || this.canAny(...screen.access);
+  }
+
+  /** Telas do menu que o usuário pode abrir, na ordem do menu. */
+  accessibleScreens() {
+    return SCREENS.filter((s) => s.access.length === 0 || this.canAny(...s.access));
+  }
+
+  /**
+   * Tela inicial depois do login: dono e funcionário Administrador abrem o Dashboard; os demais perfis (gerente,
+   * operador) vão direto para o PDV. Sem acesso a essa tela, abre a primeira tela liberada do menu.
    */
   homeRoute(): string {
     const user = this.session()?.user;
-    return this.isOwner() || user?.role === 'admin' ? '/dashboard' : '/vendas';
+    const preferred = this.isOwner() || user?.role === 'admin' ? '/dashboard' : '/vendas';
+    if (this.canAccessScreen(preferred)) return preferred;
+    return this.accessibleScreens()[0]?.path ?? '/sem-acesso';
   }
 
   /**
