@@ -4,116 +4,34 @@
     <div>
       <h1 class="text-xl md:text-2xl font-bold text-[#1b1c1a] flex items-center gap-2">
         <span class="material-symbols-outlined text-[#d8a34a] text-2xl">payments</span>
-        Financeiro &amp; DRE
+        Financeiro
       </h1>
       <p class="text-sm text-[#827565] mt-1">
-        Visão consolidada de contas a pagar, contas a receber e liquidação de cartões.
+        Lucro da loja, dinheiro do caixa e contas a pagar e a receber.
       </p>
     </div>
   </div>
 
   <!-- Tabs -->
   <div class="flex items-center gap-2 border-b border-[#e4e2df] overflow-x-auto">
-    <button
-      type="button"
-      (click)="setTab('resultado')"
-      [class]="
-        activeTab() === 'resultado'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">monitoring</span>
-      Resultado (DRE)
-    </button>
-    <button
-      type="button"
-      (click)="setTab('dre')"
-      [class]="
-        activeTab() === 'dre'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">dashboard</span>
-      Visão Geral
-    </button>
-    <button
-      type="button"
-      (click)="setTab('pagar')"
-      [class]="
-        activeTab() === 'pagar'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">trending_down</span>
-      Contas a Pagar
-    </button>
-    <button
-      type="button"
-      (click)="setTab('receber')"
-      [class]="
-        activeTab() === 'receber'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">trending_up</span>
-      Contas a Receber
-    </button>
-    <button
-      type="button"
-      (click)="setTab('cartoes')"
-      [class]="
-        activeTab() === 'cartoes'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">credit_card</span>
-      Liquidação de Cartões
-    </button>
-    <button
-      type="button"
-      (click)="setTab('mensal')"
-      [class]="
-        activeTab() === 'mensal'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">calendar_month</span>
-      Visão Mensal
-    </button>
-    <button
-      type="button"
-      (click)="setTab('lotes')"
-      [class]="
-        activeTab() === 'lotes'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">inventory_2</span>
-      Lucro por Lote
-    </button>
-    <button
-      type="button"
-      (click)="setTab('balanco')"
-      [class]="
-        activeTab() === 'balanco'
-          ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
-          : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
-      "
-    >
-      <span class="material-symbols-outlined text-[18px]">balance</span>
-      Balanço Mensal
-    </button>
+    @for (tab of tabs; track tab.id) {
+      <button
+        type="button"
+        (click)="setTab(tab.id)"
+        [class]="
+          activeTab() === tab.id
+            ? 'px-4 py-2.5 text-sm font-semibold text-[#0F1F3D] border-b-2 border-[#d8a34a] flex items-center gap-2 cursor-pointer shrink-0'
+            : 'px-4 py-2.5 text-sm font-medium text-[#827565] hover:text-[#1b1c1a] flex items-center gap-2 cursor-pointer shrink-0'
+        "
+      >
+        <span class="material-symbols-outlined text-[18px]">{{ tab.icon }}</span>
+        {{ tab.label }}
+      </button>
+    }
   </div>
 
-  <!-- Filtro de período (vale para as abas de títulos; Lucro por Lote e Balanço têm o próprio período) -->
-  @if (activeTab() !== 'lotes' && activeTab() !== 'balanco') {
+  <!-- Filtro de período (só nas abas de títulos; Resultado, Mês a mês e Lucro por Lote têm o próprio período) -->
+  @if (activeTab() === 'pagar' || activeTab() === 'receber' || activeTab() === 'cartoes') {
     <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-2">
       <app-date-range-filter [label]="dateFilterLabel()" [(range)]="dateRange" />
       @if (isDateFilterActive()) {
@@ -209,80 +127,118 @@
     </div>
   }
 
-  <!-- ==================== ABA: BALANÇO MENSAL ==================== -->
-  @if (activeTab() === 'balanco') {
+  <!-- ==================== ABA: MÊS A MÊS ==================== -->
+  @if (activeTab() === 'mensal') {
     <div class="flex flex-col gap-5">
       <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 class="text-base font-bold text-[#1b1c1a]">Balanço de {{ balanceYear() }}</h2>
+          <h2 class="text-base font-bold text-[#1b1c1a]">Mês a mês de {{ balanceYear() }}</h2>
           <p class="text-xs text-[#827565] mt-0.5">
-            Vendas líquidas − custo das mercadorias vendidas = lucro bruto; − despesas − folha − perdas = resultado do mês.
-            Compras e investimentos aparecem só como informação (não entram no resultado).
+            Duas perguntas para cada mês: <span class="font-semibold text-[#1b1c1a]">a loja deu lucro?</span> e
+            <span class="font-semibold text-[#1b1c1a]">quanto dinheiro entrou e saiu do caixa?</span>
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" (click)="changeBalanceYear(-1)" class="px-3 py-1.5 rounded-lg bg-[#f5f3f0] hover:bg-[#efeeeb] text-sm font-bold cursor-pointer">‹</button>
+          <button type="button" (click)="changeBalanceYear(-1)" class="px-3 py-1.5 rounded-lg bg-[#f5f3f0] hover:bg-[#efeeeb] text-sm font-bold cursor-pointer" aria-label="Ano anterior">‹</button>
           <span class="text-sm font-bold text-[#1b1c1a] w-12 text-center">{{ balanceYear() }}</span>
-          <button type="button" (click)="changeBalanceYear(1)" class="px-3 py-1.5 rounded-lg bg-[#f5f3f0] hover:bg-[#efeeeb] text-sm font-bold cursor-pointer">›</button>
+          <button type="button" (click)="changeBalanceYear(1)" class="px-3 py-1.5 rounded-lg bg-[#f5f3f0] hover:bg-[#efeeeb] text-sm font-bold cursor-pointer" aria-label="Próximo ano">›</button>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs overflow-hidden">
-        @if (isLoadingBalance()) {
-          <p class="p-6 text-sm text-[#827565]">Carregando balanço...</p>
-        } @else {
+      @if (isLoadingBalance()) {
+        <div class="bg-white rounded-xl border border-[#e4e2df] p-10 text-center text-sm text-[#827565]">Carregando o ano...</div>
+      } @else {
+        <!-- Resumo do ano -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div
+            class="rounded-xl md:rounded-2xl border shadow-xs p-4 md:p-5"
+            [class]="yearTotals().profit >= 0 ? 'bg-[#4caf50]/5 border-[#4caf50]/30' : 'bg-[#ba1a1a]/5 border-[#ba1a1a]/30'"
+          >
+            <p class="text-[11px] uppercase font-bold text-[#827565]">Lucro em {{ balanceYear() }}</p>
+            <p class="text-2xl md:text-3xl font-black" [class]="yearTotals().profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">
+              {{ formatCurrency(yearTotals().profit) }}
+            </p>
+            <p class="text-xs text-[#827565] mt-1">
+              Vendas {{ formatCurrency(yearTotals().sales) }} − custos e despesas {{ formatCurrency(yearTotals().costs) }}
+            </p>
+          </div>
+          <div class="rounded-xl md:rounded-2xl border border-[#0F1F3D]/20 bg-[#0F1F3D]/5 shadow-xs p-4 md:p-5">
+            <p class="text-[11px] uppercase font-bold text-[#827565]">
+              Dinheiro no caixa {{ balanceYear() === currentYear ? 'hoje' : 'no fim de ' + balanceYear() }}
+            </p>
+            <p class="text-2xl md:text-3xl font-black" [class]="yearTotals().closingCash >= 0 ? 'text-[#0F1F3D]' : 'text-[#ba1a1a]'">
+              {{ formatCurrency(yearTotals().closingCash) }}
+            </p>
+            <p class="text-xs text-[#827565] mt-1">
+              No ano: entrou {{ formatCurrency(yearTotals().moneyIn) }} · saiu
+              {{ formatCurrency(yearTotals().stockOut + yearTotals().investmentOut + yearTotals().expensesOut) }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabela do ano -->
+        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs overflow-hidden">
           <div class="overflow-x-auto p-4 md:p-6">
-            <table class="w-full text-sm border-separate border-spacing-y-1.5 min-w-[1000px]">
+            <table class="w-full text-sm min-w-[980px]">
               <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-[#827565]">
+                <tr class="text-[11px] uppercase tracking-wide">
+                  <th class="px-3 py-2"></th>
+                  <th colspan="3" class="px-3 py-2 font-bold text-center text-[#2e7d32] bg-[#4caf50]/10 rounded-tl-xl">Lucro do mês</th>
+                  <th colspan="5" class="px-3 py-2 font-bold text-center text-[#0F1F3D] bg-[#0F1F3D]/10 rounded-tr-xl border-l-4 border-white">
+                    Dinheiro do mês
+                  </th>
+                </tr>
+                <tr class="text-left text-[11px] uppercase tracking-wide text-[#827565] border-b border-[#e4e2df]">
                   <th class="px-3 py-2 font-semibold">Mês</th>
                   <th class="px-3 py-2 font-semibold text-right">Vendas</th>
-                  <th class="px-3 py-2 font-semibold text-right">Receita líquida</th>
-                  <th class="px-3 py-2 font-semibold text-right">Custo (CMV)</th>
-                  <th class="px-3 py-2 font-semibold text-right">Lucro bruto</th>
+                  <th class="px-3 py-2 font-semibold text-right">Custos e despesas</th>
+                  <th class="px-3 py-2 font-semibold text-right">Lucro</th>
+                  <th class="px-3 py-2 font-semibold text-right border-l-4 border-[#f5f3f0]">Entrou</th>
+                  <th class="px-3 py-2 font-semibold text-right">Estoque</th>
+                  <th class="px-3 py-2 font-semibold text-right">Investimentos</th>
                   <th class="px-3 py-2 font-semibold text-right">Despesas</th>
-                  <th class="px-3 py-2 font-semibold text-right">Folha</th>
-                  <th class="px-3 py-2 font-semibold text-right">Perdas</th>
-                  <th class="px-3 py-2 font-semibold text-right">Resultado</th>
-                  <th class="px-3 py-2 font-semibold text-right">Compras</th>
+                  <th class="px-3 py-2 font-semibold text-right">Saldo</th>
                 </tr>
               </thead>
               <tbody>
-                @for (m of monthlyBalance(); track m.month) {
-                  <tr class="bg-[#faf9f7]" [class.opacity-50]="m.salesCount === 0 && m.purchasesTotal === 0 && m.operatingExpenses === 0 && m.losses === 0">
-                    <td class="px-3 py-2.5 rounded-l-xl font-semibold text-[#1b1c1a]">{{ monthName(m.month) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#4f4537]">{{ m.salesCount }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(m.netRevenue) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(m.costOfGoodsSold) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(m.grossProfit) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(m.operatingExpenses) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(m.payroll) }}</td>
-                    <td class="px-3 py-2.5 text-right text-[#ba1a1a] whitespace-nowrap">{{ formatCurrency(m.losses) }}</td>
-                    <td class="px-3 py-2.5 text-right font-bold whitespace-nowrap" [class]="m.netResult >= 0 ? 'text-[#1a7f37]' : 'text-[#ba1a1a]'">{{ formatCurrency(m.netResult) }}</td>
-                    <td class="px-3 py-2.5 rounded-r-xl text-right text-[#827565] whitespace-nowrap">{{ formatCurrency(m.purchasesTotal) }}</td>
+                @for (r of yearRows(); track r.month) {
+                  <tr class="border-b border-[#efeeeb]" [class.opacity-40]="r.empty">
+                    <td class="px-3 py-2.5 font-semibold text-[#1b1c1a]">{{ monthName(r.month) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(r.sales) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap cursor-help" [title]="r.costsDetail">{{ formatCurrency(r.costs) }}</td>
+                    <td class="px-3 py-2.5 text-right font-bold whitespace-nowrap" [class]="r.profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(r.profit) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#1a7f37] whitespace-nowrap border-l-4 border-[#f5f3f0]">{{ formatCurrency(r.moneyIn) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(r.stockOut) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(r.investmentOut) }}</td>
+                    <td class="px-3 py-2.5 text-right text-[#4f4537] whitespace-nowrap">{{ formatCurrency(r.expensesOut) }}</td>
+                    <td class="px-3 py-2.5 text-right font-bold whitespace-nowrap" [class]="r.cashBalance >= 0 ? 'text-[#0F1F3D]' : 'text-[#ba1a1a]'">{{ formatCurrency(r.cashBalance) }}</td>
                   </tr>
                 }
-                <tr class="bg-[#0F1F3D]/5 font-bold">
-                  <td class="px-3 py-3 rounded-l-xl text-[#0F1F3D]">Ano {{ balanceYear() }}</td>
-                  <td class="px-3 py-3 text-right">{{ balanceTotals().salesCount }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(balanceTotals().netRevenue) }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(balanceTotals().costOfGoodsSold) }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(balanceTotals().grossProfit) }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(balanceTotals().operatingExpenses) }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(balanceTotals().payroll) }}</td>
-                  <td class="px-3 py-3 text-right text-[#ba1a1a] whitespace-nowrap">{{ formatCurrency(balanceTotals().losses) }}</td>
-                  <td class="px-3 py-3 text-right whitespace-nowrap" [class]="balanceTotals().netResult >= 0 ? 'text-[#1a7f37]' : 'text-[#ba1a1a]'">{{ formatCurrency(balanceTotals().netResult) }}</td>
-                  <td class="px-3 py-3 rounded-r-xl text-right text-[#827565] whitespace-nowrap">{{ formatCurrency(balanceTotals().purchasesTotal) }}</td>
+                <tr class="bg-[#f5f3f0] font-bold">
+                  <td class="px-3 py-3 rounded-l-xl text-[#0F1F3D]">Ano</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(yearTotals().sales) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(yearTotals().costs) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap" [class]="yearTotals().profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(yearTotals().profit) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap text-[#1a7f37] border-l-4 border-white">{{ formatCurrency(yearTotals().moneyIn) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(yearTotals().stockOut) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(yearTotals().investmentOut) }}</td>
+                  <td class="px-3 py-3 text-right whitespace-nowrap">{{ formatCurrency(yearTotals().expensesOut) }}</td>
+                  <td class="px-3 py-3 rounded-r-xl text-right whitespace-nowrap" [class]="yearTotals().cashBalance >= 0 ? 'text-[#0F1F3D]' : 'text-[#ba1a1a]'">{{ formatCurrency(yearTotals().cashBalance) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        }
-      </div>
+          <ul class="px-4 md:px-6 pb-5 flex flex-col gap-1 text-[11px] text-[#827565] list-disc list-inside">
+            <li><span class="font-semibold text-[#4f4537]">Custos e despesas</span>: custo dos produtos vendidos, despesas do dia a dia, folha e perdas. Passe o mouse no valor para ver o detalhe.</li>
+            <li><span class="font-semibold text-[#4f4537]">Estoque</span> (compras de produtos) e <span class="font-semibold text-[#4f4537]">Investimentos</span> (montagem, móveis, máquinas) saem do caixa, mas não diminuem o lucro.</li>
+            <li><span class="font-semibold text-[#4f4537]">Entrou</span> inclui os aportes de capital. A folha entra no lucro, mas não no caixa, porque o pagamento de salários não é lançado como saída.</li>
+          </ul>
+        </div>
+      }
     </div>
   }
 
-  <!-- ==================== ABA: RESULTADO (DRE) ==================== -->
+  <!-- ==================== ABA: RESULTADO ==================== -->
   @if (activeTab() === 'resultado') {
     <div class="flex flex-col gap-5">
       <!-- Período -->
@@ -306,286 +262,137 @@
       </div>
 
       @if (summary(); as s) {
-        <!-- Resultado em destaque -->
+        <!-- A resposta -->
         <div
-          class="rounded-xl md:rounded-2xl border shadow-xs p-5 md:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+          class="rounded-xl md:rounded-2xl border shadow-xs p-5 md:p-6"
           [class]="s.netResult >= 0 ? 'bg-[#4caf50]/5 border-[#4caf50]/30' : 'bg-[#ba1a1a]/5 border-[#ba1a1a]/30'"
         >
-          <div>
-            <p class="text-[11px] uppercase font-bold text-[#827565]">Resultado do período</p>
-            <p class="text-3xl md:text-4xl font-black" [class]="s.netResult >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">
-              {{ formatCurrency(s.netResult) }}
-            </p>
-            <p class="text-xs text-[#827565] mt-1">
-              {{ s.netResult >= 0 ? 'Lucro' : 'Prejuízo' }}: vendas − custo das mercadorias vendidas − despesas − folha de pagamento − perdas de estoque.
-            </p>
-          </div>
-          <div class="text-right">
-            <p class="text-[11px] uppercase font-bold text-[#827565]">Lucro bruto</p>
-            <p class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(s.grossProfit) }}</p>
-            <p class="text-xs text-[#827565]">margem de {{ formatPercent(s.grossMarginPercent) }}</p>
-          </div>
+          <p class="text-[11px] uppercase font-bold text-[#827565]">A loja deu lucro?</p>
+          <p class="text-3xl md:text-4xl font-black" [class]="s.netResult >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">
+            {{ formatCurrency(s.netResult) }}
+          </p>
+          <p class="text-sm font-bold mt-1" [class]="s.netResult >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">
+            {{ s.netResult >= 0 ? 'Sim, lucro no período.' : 'Não, prejuízo no período.' }}
+          </p>
+          <p class="text-xs text-[#827565] mt-1">
+            Vendas menos o custo dos produtos vendidos e as despesas do dia a dia. Compras de estoque e investimentos na loja
+            não entram nessa conta.
+          </p>
         </div>
 
-        <!-- Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-1.5">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Gasto em entradas (compras)</span>
-            <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(s.purchasesTotal) }}</span>
-            <span class="text-[11px] text-[#827565]">{{ s.purchaseCount }} pedido(s) no período</span>
-            <span class="text-[11px] text-[#4caf50] font-semibold">Pago: {{ formatCurrency(s.purchasesPaid) }}</span>
-            @if (s.purchasesPending > 0) {
-              <span class="text-[11px] text-[#f59e0b] font-semibold">A pagar: {{ formatCurrency(s.purchasesPending) }}</span>
-            }
-            @if (s.purchasesShipping > 0) {
-              <span class="text-[11px] text-[#827565]">Inclui frete: {{ formatCurrency(s.purchasesShipping) }}</span>
-            }
-          </div>
-
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-1.5">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Vendas (receita bruta)</span>
-            <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(s.grossRevenue) }}</span>
-            <span class="text-[11px] text-[#827565]">{{ s.salesCount }} venda(s) concluída(s)</span>
-            @if (s.canceledSalesCount > 0) {
-              <span class="text-[11px] text-[#ba1a1a]">{{ s.canceledSalesCount }} cancelada(s) (não contam)</span>
-            }
-            <span class="text-[11px] text-[#827565]">Líquido após taxas: {{ formatCurrency(s.netRevenue) }}</span>
-          </div>
-
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-1.5">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Custo das mercadorias vendidas</span>
-            <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(s.costOfGoodsSold) }}</span>
-            <span class="text-[11px] text-[#827565]">Custo médio do estoque no dia de cada venda</span>
-          </div>
-
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-1.5">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Estoque atual (ao custo médio)</span>
-            <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(s.stockValue) }}</span>
-            <span class="text-[11px] text-[#827565]">O que você já pagou e ainda não vendeu</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-          <!-- DRE -->
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6 xl:col-span-1">
-            <h2 class="text-base font-bold text-[#1b1c1a] mb-1">Demonstrativo (DRE)</h2>
-            <p class="text-[11px] text-[#827565] mb-3">
-              Regime de competência: vendas e devoluções entram na data em que aconteceram, despesas na data de emissão, e as
-              antecipações de cartão na data da antecipação. O Caixa mostra o dinheiro nas datas de pagamento e recebimento.
-            </p>
-            <div class="flex flex-col text-sm">
-              <div class="flex justify-between py-2"><span class="text-[#4f4537]">Vendas (receita bruta)</span><span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(s.grossRevenue) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Taxas de cartão</span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-s.fees) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb] bg-[#faf9f7] -mx-2 px-2 rounded"><span class="font-bold text-[#1b1c1a]">(=) Receita líquida</span><span class="font-bold text-[#1b1c1a]">{{ formatCurrency(s.netRevenue) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Custo das mercadorias vendidas</span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-s.costOfGoodsSold) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb] bg-[#faf9f7] -mx-2 px-2 rounded"><span class="font-bold text-[#1b1c1a]">(=) Lucro bruto</span><span class="font-bold" [class]="s.grossProfit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(s.grossProfit) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Despesas operacionais</span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-s.operatingExpenses) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Folha de pagamento</span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-s.payroll) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Perdas e quebras @if (s.lossCount > 0) {<span class="text-[11px] text-[#827565]">({{ s.lossCount }})</span>}</span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-s.losses) }}</span></div>
-              <div class="flex justify-between py-2 border-t border-[#efeeeb]"><span class="text-[#4f4537]">(−) Despesas financeiras <span class="text-[11px] text-[#827565]">(antecipação de cartão)</span></span><span class="font-semibold text-[#ba1a1a]">{{ formatCurrency(-(s.financialExpenses ?? 0)) }}</span></div>
-              <div class="flex justify-between py-2.5 border-t-2 border-[#1b1c1a] mt-1"><span class="font-black text-[#1b1c1a]">(=) Resultado do período</span><span class="font-black" [class]="s.netResult >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(s.netResult) }}</span></div>
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+          <!-- A conta -->
+          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6 lg:col-span-3">
+            <h2 class="text-base font-bold text-[#1b1c1a]">Como chegamos nesse número</h2>
+            <div class="flex flex-col text-sm mt-3">
+              @for (line of resultLines(); track line.label) {
+                <div
+                  class="flex items-start justify-between gap-3 py-2.5 border-t border-[#efeeeb] first:border-t-0 -mx-2 px-2 rounded"
+                  [class]="line.kind === 'subtotal' ? 'bg-[#faf9f7]' : ''"
+                >
+                  <div class="flex flex-col">
+                    <span [class]="line.kind === 'minus' ? 'text-[#4f4537]' : 'font-bold text-[#1b1c1a]'">
+                      {{ line.kind === 'minus' ? '(−) ' : line.kind === 'subtotal' ? '(=) ' : '' }}{{ line.label }}
+                    </span>
+                    <span class="text-[11px] text-[#827565]">{{ line.hint }}</span>
+                  </div>
+                  <span class="whitespace-nowrap" [class]="line.kind === 'minus' ? 'font-semibold text-[#ba1a1a]' : 'font-bold text-[#1b1c1a]'">
+                    {{ formatCurrency(line.kind === 'minus' ? -line.value : line.value) }}
+                  </span>
+                </div>
+              }
+              <div class="flex justify-between gap-3 py-3 border-t-2 border-[#1b1c1a] mt-1">
+                <span class="font-black text-[#1b1c1a]">(=) Lucro do período</span>
+                <span class="font-black whitespace-nowrap" [class]="s.netResult >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(s.netResult) }}</span>
+              </div>
             </div>
-            @if (s.capitalExpenses > 0) {
-              <p class="text-[11px] text-[#827565] mt-3">
-                Investimentos e equipamentos no período: {{ formatCurrency(s.capitalExpenses) }} (não entram no resultado).
+          </div>
+
+          <!-- Fora do lucro -->
+          <div class="rounded-xl md:rounded-2xl border border-[#0F1F3D]/15 bg-[#0F1F3D]/[0.03] p-4 md:p-6 lg:col-span-2 flex flex-col gap-4">
+            <div>
+              <h2 class="text-base font-bold text-[#1b1c1a]">Fora do lucro</h2>
+              <p class="text-xs text-[#827565] mt-0.5">
+                Saiu do caixa, mas não é prejuízo: o dinheiro virou estoque ou estrutura da loja.
+              </p>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[#0F1F3D] text-[22px]">inventory_2</span>
+              <div class="flex-1">
+                <div class="flex justify-between gap-2">
+                  <span class="text-sm font-semibold text-[#1b1c1a]">Compras de produtos</span>
+                  <span class="text-sm font-bold text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(s.purchasesTotal) }}</span>
+                </div>
+                <p class="text-[11px] text-[#827565]">
+                  {{ s.purchaseCount }} compra(s) no período. Viram estoque e só entram no lucro quando o produto é vendido.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[#0F1F3D] text-[22px]">storefront</span>
+              <div class="flex-1">
+                <div class="flex justify-between gap-2">
+                  <span class="text-sm font-semibold text-[#1b1c1a]">Investimentos na loja</span>
+                  <span class="text-sm font-bold text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(s.capitalExpenses) }}</span>
+                </div>
+                <p class="text-[11px] text-[#827565]">Montagem, móveis, máquinas e reformas. Não entram no lucro.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-3 pt-3 border-t border-[#0F1F3D]/10">
+              <span class="material-symbols-outlined text-[#0F1F3D] text-[22px]">warehouse</span>
+              <div class="flex-1">
+                <div class="flex justify-between gap-2">
+                  <span class="text-sm font-semibold text-[#1b1c1a]">Estoque hoje</span>
+                  <span class="text-sm font-bold text-[#1b1c1a] whitespace-nowrap">{{ formatCurrency(s.stockValue) }}</span>
+                </div>
+                <p class="text-[11px] text-[#827565]">Produtos já comprados e ainda não vendidos, a preço de custo.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lucro por produto -->
+        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
+          <h2 class="text-base font-bold text-[#1b1c1a] mb-3">Lucro por produto</h2>
+          @if (s.productProfits.length === 0) {
+            <p class="text-center text-[#827565] text-sm py-8">Nenhuma venda com itens no período.</p>
+          } @else {
+            <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+              <table class="w-full text-left border-collapse min-w-[520px]">
+                <thead>
+                  <tr class="bg-[#f5f3f0] text-[10px] uppercase tracking-wider text-[#827565] font-bold sticky top-0">
+                    <th class="px-3 py-2">Produto</th>
+                    <th class="px-3 py-2 text-right">Vendido</th>
+                    <th class="px-3 py-2 text-right">Receita</th>
+                    <th class="px-3 py-2 text-right">Custo</th>
+                    <th class="px-3 py-2 text-right">Lucro</th>
+                    <th class="px-3 py-2 text-right">Margem</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of s.productProfits; track row.name) {
+                    <tr class="border-t border-[#efeeeb]">
+                      <td class="px-3 py-2 text-xs font-semibold text-[#1b1c1a]">{{ row.name }}@if (row.hasEstimatedCost) {<span title="Custo estimado (venda anterior ao controle de custo)"> *</span>}</td>
+                      <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ quantityLabel(row.qty, row.unit) }}</td>
+                      <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ formatCurrency(row.revenue) }}</td>
+                      <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ formatCurrency(row.cost) }}</td>
+                      <td class="px-3 py-2 text-xs font-bold text-right" [class]="row.profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(row.profit) }}</td>
+                      <td class="px-3 py-2 text-xs text-right" [class]="row.profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatPercent(row.marginPercent) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (s.estimatedCostItems > 0) {
+              <p class="text-[11px] text-[#7f5700] mt-2">
+                * {{ s.estimatedCostItems }} item(ns) de vendas anteriores ao controle de custo usam o custo médio atual do produto (estimativa).
               </p>
             }
-            <p class="text-[11px] text-[#827565] mt-3">
-              O dinheiro gasto em <span class="font-semibold">entradas</span> só vira custo quando a mercadoria é vendida;
-              até lá ele fica no estoque.
-            </p>
-          </div>
-
-          <!-- Lucro por produto -->
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6 xl:col-span-2">
-            <h2 class="text-base font-bold text-[#1b1c1a] mb-3">Lucro por produto</h2>
-            @if (s.productProfits.length === 0) {
-              <p class="text-center text-[#827565] text-sm py-8">Nenhuma venda com itens no período.</p>
-            } @else {
-              <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
-                <table class="w-full text-left border-collapse min-w-[520px]">
-                  <thead>
-                    <tr class="bg-[#f5f3f0] text-[10px] uppercase tracking-wider text-[#827565] font-bold sticky top-0">
-                      <th class="px-3 py-2">Produto</th>
-                      <th class="px-3 py-2 text-right">Vendido</th>
-                      <th class="px-3 py-2 text-right">Receita</th>
-                      <th class="px-3 py-2 text-right">Custo</th>
-                      <th class="px-3 py-2 text-right">Lucro</th>
-                      <th class="px-3 py-2 text-right">Margem</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (row of s.productProfits; track row.name) {
-                      <tr class="border-t border-[#efeeeb]">
-                        <td class="px-3 py-2 text-xs font-semibold text-[#1b1c1a]">{{ row.name }}@if (row.hasEstimatedCost) {<span title="Custo estimado (venda anterior ao controle de custo)"> *</span>}</td>
-                        <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ quantityLabel(row.qty, row.unit) }}</td>
-                        <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ formatCurrency(row.revenue) }}</td>
-                        <td class="px-3 py-2 text-xs text-[#4f4537] text-right">{{ formatCurrency(row.cost) }}</td>
-                        <td class="px-3 py-2 text-xs font-bold text-right" [class]="row.profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatCurrency(row.profit) }}</td>
-                        <td class="px-3 py-2 text-xs text-right" [class]="row.profit >= 0 ? 'text-[#2e7d32]' : 'text-[#ba1a1a]'">{{ formatPercent(row.marginPercent) }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-              @if (s.estimatedCostItems > 0) {
-                <p class="text-[11px] text-[#7f5700] mt-2">
-                  * {{ s.estimatedCostItems }} item(ns) de vendas anteriores ao controle de custo usam o custo médio atual do produto (estimativa).
-                </p>
-              }
-            }
-          </div>
-        </div>
-
-        <!-- Fornecedores e despesas -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
-            <h2 class="text-base font-bold text-[#1b1c1a] mb-3">Onde você mais gastou em entradas</h2>
-            @if (s.topSuppliers.length === 0) {
-              <p class="text-center text-[#827565] text-sm py-6">Nenhuma entrada no período.</p>
-            } @else {
-              <div class="flex flex-col divide-y divide-[#efeeeb]">
-                @for (supplier of s.topSuppliers; track supplier.supplier) {
-                  <div class="flex items-center justify-between py-2.5 text-sm">
-                    <div class="flex flex-col">
-                      <span class="font-semibold text-[#1b1c1a]">{{ supplier.supplier }}</span>
-                      <span class="text-[11px] text-[#827565]">{{ supplier.orders }} pedido(s)</span>
-                    </div>
-                    <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(supplier.amount) }}</span>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-
-          <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
-            <h2 class="text-base font-bold text-[#1b1c1a] mb-3">Outras despesas do período</h2>
-            @if (s.expenses.length === 0 && s.payroll === 0 && s.lossCount === 0) {
-              <p class="text-center text-[#827565] text-sm py-6">Nenhuma despesa lançada no período.</p>
-            } @else {
-              <div class="flex flex-col divide-y divide-[#efeeeb]">
-                @for (expense of s.expenses; track expense.category) {
-                  <div class="flex items-center justify-between py-2.5 text-sm">
-                    <span class="text-[#4f4537]">{{ expenseLabel(expense.category) }}</span>
-                    <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(expense.amount) }}</span>
-                  </div>
-                }
-                @if (s.payroll > 0) {
-                  <div class="flex items-center justify-between py-2.5 text-sm">
-                    <span class="text-[#4f4537]">Folha de pagamento</span>
-                    <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(s.payroll) }}</span>
-                  </div>
-                }
-                @for (loss of s.lossesByReason; track loss.reason) {
-                  <div class="flex items-center justify-between py-2.5 text-sm">
-                    <span class="text-[#4f4537]">Perda: {{ loss.label }} <span class="text-[11px] text-[#827565]">({{ loss.count }})</span></span>
-                    <span class="font-bold text-[#ba1a1a]">{{ formatCurrency(loss.amount) }}</span>
-                  </div>
-                }
-              </div>
-            }
-          </div>
+          }
         </div>
       } @else if (isLoadingSummary()) {
         <div class="bg-white rounded-xl border border-[#e4e2df] p-10 text-center text-sm text-[#827565]">Calculando o resultado...</div>
       }
-    </div>
-  }
-
-  <!-- ==================== ABA: DRE ==================== -->
-  @if (activeTab() === 'dre') {
-    <div class="flex flex-col gap-5">
-      <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">A Pagar em Aberto</span>
-            <span class="w-9 h-9 rounded-full bg-[#ba1a1a]/10 text-[#ba1a1a] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">trending_down</span>
-            </span>
-          </div>
-          <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(totalPayableOpen()) }}</span>
-          <span class="text-[11px] text-[#827565]">Soma de títulos não pagos</span>
-        </div>
-
-        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Total Vencido a Pagar</span>
-            <span class="w-9 h-9 rounded-full bg-[#ba1a1a]/10 text-[#ba1a1a] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">warning</span>
-            </span>
-          </div>
-          <span class="text-xl md:text-2xl font-black text-[#ba1a1a]">{{ formatCurrency(totalPayableOverdue()) }}</span>
-          <span class="text-[11px] text-[#827565]">Títulos já vencidos, ação imediata</span>
-        </div>
-
-        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">A Receber em Aberto</span>
-            <span class="w-9 h-9 rounded-full bg-[#4caf50]/10 text-[#4caf50] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">trending_up</span>
-            </span>
-          </div>
-          <span class="text-xl md:text-2xl font-black text-[#1b1c1a]">{{ formatCurrency(totalReceivableOpen()) }}</span>
-          <span class="text-[11px] text-[#827565]">Soma de títulos não recebidos (valor líquido)</span>
-        </div>
-
-        <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-5 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] uppercase font-semibold text-[#827565]">Saldo Projetado</span>
-            <span
-              class="w-9 h-9 rounded-full flex items-center justify-center"
-              [class]="projectedBalance() >= 0 ? 'bg-[#4caf50]/10 text-[#4caf50]' : 'bg-[#ba1a1a]/10 text-[#ba1a1a]'"
-            >
-              <span class="material-symbols-outlined text-[18px]">account_balance</span>
-            </span>
-          </div>
-          <span
-            class="text-xl md:text-2xl font-black"
-            [class]="projectedBalance() >= 0 ? 'text-[#4caf50]' : 'text-[#ba1a1a]'"
-          >
-            {{ formatCurrency(projectedBalance()) }}
-          </span>
-          <span class="text-[11px] text-[#827565]">A receber (líquido) − a pagar</span>
-        </div>
-      </div>
-
-      <!-- Resumo de Liquidações de Cartão Pendentes -->
-      <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-full bg-[#0F1F3D]/10 text-[#0F1F3D] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">credit_card</span>
-            </span>
-            <div>
-              <h2 class="text-base font-bold text-[#1b1c1a]">Liquidações de Cartão Pendentes</h2>
-              <p class="text-xs text-[#827565] mt-0.5">
-                {{ pendingCardSettlements().length }} lote(s) aguardando liquidação de adquirentes.
-              </p>
-            </div>
-          </div>
-          <div class="text-right">
-            <p class="text-[11px] uppercase font-semibold text-[#827565]">Valor líquido a liquidar</p>
-            <p class="text-lg font-black text-[#f59e0b]">{{ formatCurrency(pendingCardSettlementsTotal()) }}</p>
-          </div>
-        </div>
-
-        @if (pendingCardSettlements().length > 0) {
-          <div class="flex flex-col mt-4 divide-y divide-[#e4e2df]">
-            @for (item of pendingCardSettlements(); track item.id) {
-              <div class="flex items-center justify-between py-2.5 gap-3 flex-wrap">
-                <div class="flex flex-col">
-                  <span class="text-sm font-semibold text-[#1b1c1a]">{{ item.acquirer }}</span>
-                  <span class="text-[11px] text-[#827565]">{{ item.cardBrand }} • Liquidação em {{ item.settlementDate }}</span>
-                </div>
-                <span class="text-sm font-bold text-[#1b1c1a]">{{ formatCurrency(item.netAmount) }}</span>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="text-center text-[#827565] text-sm py-6">Nenhuma liquidação de cartão pendente no momento.</p>
-        }
-      </div>
     </div>
   }
 
@@ -595,7 +402,13 @@
       <div class="p-4 md:p-6 pb-0 flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 class="text-base font-bold text-[#1b1c1a]">Contas a Pagar</h2>
-          <p class="text-xs text-[#827565] mt-0.5">Fornecedores, despesas fixas e obrigações da operação.</p>
+          <p class="text-xs text-[#827565] mt-0.5">Fornecedores, despesas do dia a dia e investimentos na loja.</p>
+          <p class="text-xs mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
+            <span class="text-[#4f4537]">Em aberto: <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(totalPayableOpen()) }}</span></span>
+            @if (totalPayableOverdue() > 0) {
+              <span class="font-semibold text-[#ba1a1a]">Vencido: {{ formatCurrency(totalPayableOverdue()) }}</span>
+            }
+          </p>
         </div>
         <button
           type="button"
@@ -709,6 +522,12 @@
         <div>
           <h2 class="text-base font-bold text-[#1b1c1a]">Contas a Receber</h2>
           <p class="text-xs text-[#827565] mt-0.5">Clientes B2B, adquirentes de cartão e eventos.</p>
+          <p class="text-xs mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
+            <span class="text-[#4f4537]">Em aberto: <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(totalReceivableOpen()) }}</span></span>
+            @if (totalReceivableOverdue() > 0) {
+              <span class="font-semibold text-[#ba1a1a]">Vencido: {{ formatCurrency(totalReceivableOverdue()) }}</span>
+            }
+          </p>
         </div>
         <button
           type="button"
@@ -820,6 +639,10 @@
       <div class="p-4 md:p-6 pb-0">
         <h2 class="text-base font-bold text-[#1b1c1a]">Liquidação de Cartões</h2>
         <p class="text-xs text-[#827565] mt-0.5">Lotes de cartão por adquirente, bandeira e status de liquidação.</p>
+        <p class="text-xs mt-1.5 text-[#4f4537]">
+          A liquidar: <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(pendingCardSettlementsTotal()) }}</span>
+          <span class="text-[#827565]">({{ pendingCardSettlements().length }} lote(s))</span>
+        </p>
       </div>
 
       <div class="overflow-x-auto p-4 md:p-6">
@@ -888,77 +711,6 @@
     </div>
   }
 
-  <!-- ==================== ABA: VISÃO MENSAL ==================== -->
-  @if (activeTab() === 'mensal') {
-    <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs overflow-hidden">
-      <div class="p-4 md:p-6 pb-0">
-        <h2 class="text-base font-bold text-[#1b1c1a]">Visão Mensal</h2>
-        <p class="text-xs text-[#827565] mt-0.5">
-          Resumo mês a mês de vendas no PDV, compras/entradas, saídas pagas, recebidos de clientes e folha de pagamento.
-        </p>
-      </div>
-
-      @if (monthlyBreakdown().length > 0) {
-        <div class="overflow-x-auto p-4 md:p-6">
-          <table class="w-full text-sm border-separate border-spacing-y-2">
-            <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wide text-[#827565]">
-                <th class="px-3 py-2 font-semibold">Mês</th>
-                <th class="px-3 py-2 font-semibold text-right">Vendas (PDV)</th>
-                <th class="px-3 py-2 font-semibold text-right">Compras/Entradas</th>
-                <th class="px-3 py-2 font-semibold text-right">Saídas (Pago)</th>
-                <th class="px-3 py-2 font-semibold text-right">Recebido de Clientes</th>
-                <th class="px-3 py-2 font-semibold text-right">Folha de Pagamento</th>
-                <th class="px-3 py-2 font-semibold">Entradas x Saídas</th>
-                <th class="px-3 py-2 font-semibold text-right">Saldo do Mês</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of monthlyBreakdown(); track row.monthKey) {
-                <tr class="bg-[#f5f3f0]/60 hover:bg-[#f5f3f0] transition-colors">
-                  <td class="px-3 py-3 rounded-l-xl font-semibold text-[#1b1c1a] whitespace-nowrap">
-                    {{ row.monthLabel }}
-                  </td>
-                  <td class="px-3 py-3 text-right text-[#4f4537]">{{ formatCurrency(row.sold) }}</td>
-                  <td class="px-3 py-3 text-right text-[#4f4537]">{{ formatCurrency(row.purchased) }}</td>
-                  <td class="px-3 py-3 text-right text-[#ba1a1a]">{{ formatCurrency(row.paid) }}</td>
-                  <td class="px-3 py-3 text-right text-[#4caf50]">{{ formatCurrency(row.received) }}</td>
-                  <td class="px-3 py-3 text-right text-[#ba1a1a]">{{ formatCurrency(row.payroll) }}</td>
-                  <td class="px-3 py-3 min-w-[140px]">
-                    <div class="flex flex-col gap-1">
-                      <div class="w-full h-1.5 rounded-full bg-[#e4e2df] overflow-hidden">
-                        <div
-                          class="h-full bg-[#0F1F3D] rounded-full"
-                          [style.width.%]="monthlyEntriesBarWidth(row)"
-                        ></div>
-                      </div>
-                      <div class="w-full h-1.5 rounded-full bg-[#e4e2df] overflow-hidden">
-                        <div
-                          class="h-full bg-[#ba1a1a] rounded-full"
-                          [style.width.%]="monthlyExitsBarWidth(row)"
-                        ></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td
-                    class="px-3 py-3 rounded-r-xl text-right font-bold"
-                    [class]="row.balance >= 0 ? 'text-[#4caf50]' : 'text-[#ba1a1a]'"
-                  >
-                    {{ formatCurrency(row.balance) }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <p class="text-center text-[#827565] text-sm py-10 px-4">
-          Ainda não há histórico suficiente — os meses aparecerão aqui conforme vendas, compras e pagamentos forem
-          registrados.
-        </p>
-      }
-    </div>
-  }
 </div>
 
 <!-- Modal: Novo Lançamento - Contas a Pagar -->
@@ -1076,9 +828,12 @@
               name="category"
               class="border border-[#e4e2df] rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40"
             >
-              <option value="outros">Outros</option>
-              <option value="equipamento">Equipamento (não pesa no resultado)</option>
+              <option value="outros">Despesa do dia a dia (luz, água, aluguel…)</option>
+              <option value="equipamento">Investimento na loja (montagem, móveis, máquinas)</option>
             </select>
+            <p class="text-[11px] text-[#827565]">
+              {{ payableForm.category === 'equipamento' ? 'Sai do caixa, mas não diminui o lucro.' : 'Diminui o lucro do mês.' }}
+            </p>
           </div>
         </div>
 

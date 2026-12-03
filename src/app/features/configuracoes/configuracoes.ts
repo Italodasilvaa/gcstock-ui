@@ -8,6 +8,7 @@ import { IconPicker } from '../../shared/icon-picker/icon-picker';
 import { PaymentFeeSetting, GlobalAlertSetting, Employee, CompanyTenant, PermissionInfo } from '../../core/models/models';
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
+import { Section } from '../../shared/section/section';
 
 interface EmployeeFormModel {
   id?: string;
@@ -26,7 +27,7 @@ function emptyEmployeeForm(): EmployeeFormModel {
 
 @Component({
   selector: 'app-configuracoes',
-  imports: [FormsModule, IconPicker, Paginator],
+  imports: [FormsModule, IconPicker, Paginator, Section],
   templateUrl: './configuracoes.html',
 })
 export class Configuracoes {
