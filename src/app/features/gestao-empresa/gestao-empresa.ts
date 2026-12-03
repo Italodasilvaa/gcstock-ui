@@ -11,11 +11,12 @@ import {
   AccountsPayableTitle,
   CapitalContribution,
   CapitalOverview,
+  CashDaySummary,
   CashMovement,
   CashSummary,
   Employee,
 } from '../../core/models/models';
-import { DateRange, emptyDateRange, isWithinDateRange, monthToDateRange } from '../../core/utils/date-range';
+import { DateRange, emptyDateRange, isWithinDateRange, monthToDateRange, todayLocalIso } from '../../core/utils/date-range';
 import { COMPANY_SEGMENTS } from '../../core/utils/company-segments';
 import { DateRangeFilter } from '../../shared/date-range-filter/date-range-filter';
 import { createPager } from '../../shared/pagination/pager';
@@ -204,8 +205,42 @@ export class GestaoEmpresa {
       .reduce((sum, e) => sum + e.amount, 0),
   );
 
+  /** Caixa do dia (gavetas do balcão) de hoje: só o administrador vê os valores de todos os caixas. */
+  protected readonly cashToday = signal<CashDaySummary | null>(null);
+  protected readonly cashTodayTotals = computed(() => {
+    const sessions = this.cashToday()?.sessions ?? [];
+    const closed = sessions.filter((s) => s.status === 'fechado');
+    return {
+      salesTotal: sessions.reduce((sum, s) => sum + s.salesTotal, 0),
+      salesCount: sessions.reduce((sum, s) => sum + s.salesCount, 0),
+      openCount: sessions.length - closed.length,
+      closedCount: closed.length,
+      difference: closed.reduce((sum, s) => sum + (s.difference ?? 0), 0),
+    };
+  });
+
+  protected goToCashToday(): void {
+    this.router.navigateByUrl('/caixa-dia');
+  }
+
+  protected cashDifferenceClass(difference: number): string {
+    if (Math.abs(difference) < 0.005) return 'text-[#2e7d32]';
+    return difference > 0 ? 'text-[#b45309]' : 'text-[#ba1a1a]';
+  }
+
+  protected cashDifferenceLabel(difference: number): string {
+    if (Math.abs(difference) < 0.005) return 'Bateu';
+    return difference > 0 ? `Sobrou ${this.formatCurrency(difference)}` : `Faltou ${this.formatCurrency(-difference)}`;
+  }
+
   constructor() {
     this.refresh();
+    if (this.appState.isAdmin()) {
+      this.api.getCashDaySummary(todayLocalIso()).subscribe({
+        next: (summary) => this.cashToday.set(summary.isFullView ? summary : null),
+        error: () => this.cashToday.set(null),
+      });
+    }
     effect(() => this.loadCash(this.cashRange()));
   }
 
@@ -583,7 +618,7 @@ export class GestaoEmpresa {
   }
 
   protected goToEmployees(): void {
-    this.router.navigateByUrl('/configuracoes');
+    this.router.navigateByUrl('/funcionarios');
   }
 
   /** Paginação da lista (15, 30, 50 ou 100 por página). Declarada por último: depende dos filtros acima. */

@@ -50,7 +50,8 @@
 
   <!-- Right side quick actions & operator profile -->
   <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-    <!-- Quick New Sale button (F2) -->
+    <!-- Quick New Sale button (F2): só para quem pode vender -->
+    @if (appState.canAccessScreen('/vendas')) {
     <button
       (click)="goToNewSale()"
       class="hidden sm:flex items-center gap-2 bg-[#d8a34a] hover:bg-[#c79238] active:bg-[#b58229] text-[#583b00] font-bold text-[13px] px-3.5 py-2 rounded-lg transition-colors shadow-xs cursor-pointer"
@@ -59,6 +60,7 @@
       <span class="material-symbols-outlined text-[18px]">shopping_cart_checkout</span>
       <span>+ Nova Venda (F2)</span>
     </button>
+    }
 
     <!-- Notifications Bell -->
     <div class="relative flex items-center">

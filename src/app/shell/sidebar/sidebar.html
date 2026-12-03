@@ -46,30 +46,35 @@
 
   <!-- Navigation Group (rola independente quando a lista de menu não cabe na tela) -->
   <div class="flex-1 min-h-0 overflow-y-auto px-3 py-3">
-    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#A0AEC0]/70 px-3 mb-2">
-      Operação & Gestão
-    </p>
-    <nav class="flex flex-col gap-1">
-      @for (item of menuItems; track item.path) {
-        <a
-          [routerLink]="item.path"
-          (click)="close.emit()"
-          [class]="
-            isActive(item)
-              ? 'flex items-center gap-3 px-3.5 py-2 text-left text-[14px] transition-all cursor-pointer bg-[#16294F] text-[#d8a34a] font-semibold border-l-4 border-[#d8a34a] rounded-r-lg'
-              : 'flex items-center gap-3 px-3.5 py-2 text-left text-[14px] transition-all cursor-pointer text-[#A0AEC0] hover:bg-[#16294F] hover:text-white rounded-lg'
-          "
-        >
-          <span
-            class="material-symbols-outlined text-[20px]"
-            [class]="isActive(item) ? 'text-[#d8a34a]' : 'text-[#A0AEC0]'"
+    @for (section of menuSections(); track section.name; let first = $first) {
+      <p
+        class="text-[11px] font-semibold uppercase tracking-wider text-[#A0AEC0]/70 px-3 mb-2"
+        [class.mt-4]="!first"
+      >
+        {{ section.name }}
+      </p>
+      <nav class="flex flex-col gap-1">
+        @for (item of section.items; track item.path) {
+          <a
+            [routerLink]="item.path"
+            (click)="close.emit()"
+            [class]="
+              isActive(item)
+                ? 'flex items-center gap-3 px-3.5 py-2 text-left text-[14px] transition-all cursor-pointer bg-[#16294F] text-[#d8a34a] font-semibold border-l-4 border-[#d8a34a] rounded-r-lg'
+                : 'flex items-center gap-3 px-3.5 py-2 text-left text-[14px] transition-all cursor-pointer text-[#A0AEC0] hover:bg-[#16294F] hover:text-white rounded-lg'
+            "
           >
-            {{ item.icon }}
-          </span>
-          <span class="truncate">{{ item.label }}</span>
-        </a>
-      }
-    </nav>
+            <span
+              class="material-symbols-outlined text-[20px]"
+              [class]="isActive(item) ? 'text-[#d8a34a]' : 'text-[#A0AEC0]'"
+            >
+              {{ item.icon }}
+            </span>
+            <span class="truncate">{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    }
   </div>
 
   <!-- Footer Info Box with Switch Company & Logout -->

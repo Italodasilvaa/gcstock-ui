@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth-guard';
+import { screenGuard } from './core/guards/screen-guard';
 import { AppStateService } from './core/services/app-state';
 
 export const routes: Routes = [
@@ -12,6 +13,8 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
+    // Cada tela só abre para quem tem alguma permissão dela (ver core/navigation/screens.ts).
+    canActivateChild: [screenGuard],
     children: [
       // Tela inicial depende do perfil: dono/Administrador → Dashboard; demais → PDV.
       { path: '', pathMatch: 'full', redirectTo: () => inject(AppStateService).homeRoute() },
@@ -43,6 +46,10 @@ export const routes: Routes = [
       {
         path: 'vendas',
         loadComponent: () => import('./features/vendas-pdv/vendas-pdv').then((m) => m.VendasPdv),
+      },
+      {
+        path: 'caixa-dia',
+        loadComponent: () => import('./features/caixa-dia/caixa-dia').then((m) => m.CaixaDia),
       },
       {
         path: 'historico-vendas',
@@ -85,6 +92,17 @@ export const routes: Routes = [
         path: 'configuracoes',
         loadComponent: () =>
           import('./features/configuracoes/configuracoes').then((m) => m.Configuracoes),
+        data: { mode: 'config' },
+      },
+      {
+        path: 'funcionarios',
+        loadComponent: () =>
+          import('./features/configuracoes/configuracoes').then((m) => m.Configuracoes),
+        data: { mode: 'equipe' },
+      },
+      {
+        path: 'sem-acesso',
+        loadComponent: () => import('./features/sem-acesso/sem-acesso').then((m) => m.SemAcesso),
       },
       {
         path: 'atividades',

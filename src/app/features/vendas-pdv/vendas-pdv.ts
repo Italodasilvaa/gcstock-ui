@@ -1,14 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiDataService } from '../../core/services/api-data';
+import { CashSelectionService } from '../../core/services/cash-selection';
 import { CartBridgeService } from '../../core/services/cart-bridge';
 import { AppStateService } from '../../core/services/app-state';
 import { PERMISSION } from '../../core/models/permissions';
 import { todayLocalIso } from '../../core/utils/date-range';
 import { IconPicker } from '../../shared/icon-picker/icon-picker';
 import {
+  CashPoint,
   BarbecueKit,
   CartItem,
   Client,
@@ -97,7 +100,7 @@ function toPaymentOption(fee: PaymentFeeSetting): PaymentOption {
 
 @Component({
   selector: 'app-vendas-pdv',
-  imports: [FormsModule, IconPicker],
+  imports: [FormsModule, IconPicker, RouterLink],
   templateUrl: './vendas-pdv.html',
 })
 export class VendasPdv implements OnInit {
@@ -251,12 +254,99 @@ export class VendasPdv implements OnInit {
     this.passFeeToCustomer() ? this.totalAfterDiscount() : this.totalAfterDiscount() - this.feeAmount(),
   );
 
+  // ---- Caixa do dia: só vende com um caixa (gaveta) aberto.
+  private readonly cashSelection = inject(CashSelectionService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** undefined = ainda carregando ou API sem caixa do dia (não bloqueia). */
+  protected readonly cashPoints = signal<CashPoint[] | undefined>(undefined);
+  protected readonly openCashPoints = computed(() => (this.cashPoints() ?? []).filter((p) => p.active && p.openSession));
+  /** Caixa em que este computador vende: o escolhido (se aberto) ou o único aberto. */
+  protected readonly activeCashPoint = computed(() => {
+    const open = this.openCashPoints();
+    return open.find((p) => p.id === this.cashSelection.selectedId()) ?? (open.length === 1 ? open[0] : null);
+  });
+  protected readonly isCashClosed = computed(() => this.cashPoints() !== undefined && this.openCashPoints().length === 0);
+  /** Mais de um caixa aberto e nenhum escolhido neste computador. */
+  protected readonly needsCashChoice = computed(() => this.openCashPoints().length > 1 && !this.activeCashPoint());
+  protected readonly canOpenCash = computed(() => this.appState.can(PERMISSION.CashRegisterOperate));
+  /** Caixa que o botão "Abrir caixa" do aviso abre: o deste computador ou o primeiro ativo. */
+  private readonly cashPointToOpen = computed(() => {
+    const active = (this.cashPoints() ?? []).filter((p) => p.active);
+    return active.find((p) => p.id === this.cashSelection.selectedId()) ?? active[0] ?? null;
+  });
+  protected readonly cashOpenedTime = computed(() => {
+    const session = this.activeCashPoint()?.openSession;
+    return session ? new Date(session.openedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  });
+  protected openingAmount = '';
+  protected readonly isOpeningCash = signal(false);
+  private cashPoll: ReturnType<typeof setInterval> | null = null;
+
+  private loadCashPoints(): void {
+    this.api.getCashPoints().subscribe({
+      next: (points) => {
+        this.cashPoints.set(points);
+        const active = this.activeCashPoint();
+        if (active && active.id !== this.cashSelection.selectedId()) this.cashSelection.select(active.id);
+        this.updateCashPolling();
+      },
+      // Sem resposta do caixa (ex.: API antiga): não trava o PDV.
+      error: () => this.cashPoints.set(undefined),
+    });
+  }
+
+  /** Com o caixa fechado, confere a cada 15 s se o responsável já abriu (libera a venda sozinho). */
+  private updateCashPolling(): void {
+    if (this.isCashClosed() && !this.cashPoll) {
+      this.cashPoll = setInterval(() => this.loadCashPoints(), 15000);
+    } else if (!this.isCashClosed() && this.cashPoll) {
+      clearInterval(this.cashPoll);
+      this.cashPoll = null;
+    }
+  }
+
+  protected chooseCashPoint(id: string): void {
+    this.cashSelection.select(id);
+  }
+
+  protected openCashRegister(): void {
+    if (!this.appState.requirePermission(PERMISSION.CashRegisterOperate)) return;
+    const point = this.cashPointToOpen();
+    if (!point) return;
+    const text = this.openingAmount.trim().replace(/\s/g, '');
+    const amount = text === '' ? 0 : Number(text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text);
+    if (!Number.isFinite(amount) || amount < 0) {
+      this.appState.toastWarning('Informe o troco inicial (pode ser zero).');
+      return;
+    }
+    this.isOpeningCash.set(true);
+    this.api.openCashRegister(point.id, amount).subscribe({
+      next: () => {
+        this.isOpeningCash.set(false);
+        this.openingAmount = '';
+        this.cashSelection.select(point.id);
+        this.appState.triggerToast(`${point.name} aberto. Boas vendas!`, 'success');
+        this.loadCashPoints();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isOpeningCash.set(false);
+        if (err.status === 403) return;
+        this.appState.toastError(err.error?.message ?? 'Não foi possível abrir o caixa.');
+        if (err.status === 409) this.loadCashPoints();
+      },
+    });
+  }
+
   protected readonly selectedClient = computed(
     () => this.clients().find((c) => c.id === this.selectedClientId()) ?? null,
   );
 
   ngOnInit(): void {
     this.loadStock();
+    this.loadCashPoints();
+    this.destroyRef.onDestroy(() => {
+      if (this.cashPoll) clearInterval(this.cashPoll);
+    });
     this.api.getClients().subscribe((list) => this.clients.set(list));
     this.loadCategories();
     this.api.getFees().subscribe({
@@ -588,6 +678,20 @@ export class VendasPdv implements OnInit {
 
   protected finalizeSale(): void {
     if (!this.appState.requirePermission(PERMISSION.SalesCreate)) return;
+    if (this.isCashClosed()) {
+      this.isCartOpen.set(false);
+      this.appState.toastWarning(
+        this.canOpenCash()
+          ? 'O caixa está fechado. Abra o caixa com o troco da gaveta para vender.'
+          : 'O caixa está fechado. Chame o responsável para abrir o caixa.',
+      );
+      return;
+    }
+    if (this.needsCashChoice()) {
+      this.isCartOpen.set(false);
+      this.appState.toastWarning('Escolha em qual caixa você está vendendo (no topo da tela).');
+      return;
+    }
     if (this.cart().length === 0) {
       this.appState.triggerToast('Adicione ao menos um item ao carrinho antes de finalizar.');
       return;

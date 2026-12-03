@@ -11,6 +11,34 @@
       </p>
     </div>
 
+    @if (openCashPoints().length > 1) {
+      <label class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4caf50]/10 text-[#2e7d32] text-xs font-bold">
+        <span class="w-2 h-2 rounded-full bg-[#4caf50]"></span>
+        Vendendo no
+        <select
+          name="pdvCashPoint"
+          [ngModel]="activeCashPoint()?.id ?? ''"
+          (ngModelChange)="chooseCashPoint($event)"
+          aria-label="Caixa em que você está vendendo"
+          class="bg-transparent font-bold text-[#2e7d32] focus:outline-none cursor-pointer"
+        >
+          <option value="" disabled>escolha o caixa</option>
+          @for (p of openCashPoints(); track p.id) {
+            <option [value]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </label>
+    } @else if (activeCashPoint(); as cp) {
+      <a
+        routerLink="/caixa-dia"
+        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4caf50]/10 text-[#2e7d32] text-xs font-bold hover:bg-[#4caf50]/20"
+        title="Ver o caixa do dia"
+      >
+        <span class="w-2 h-2 rounded-full bg-[#4caf50]"></span>
+        {{ cp.name }} aberto desde {{ cashOpenedTime() }}
+      </a>
+    }
+
     <div class="hidden lg:flex bg-white rounded-xl border border-[#e4e2df] shadow-xs px-4 py-2 items-center gap-2">
       <span class="material-symbols-outlined text-[#d8a34a] text-[20px]">shopping_cart</span>
       <div class="flex flex-col leading-tight">
@@ -19,6 +47,64 @@
       </div>
     </div>
   </div>
+
+  <!-- Caixa fechado: quem pode abre aqui mesmo; os demais chamam o responsável -->
+  @if (isCashClosed()) {
+    <div class="rounded-xl md:rounded-2xl border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-4 flex flex-col md:flex-row md:items-center gap-3">
+      <div class="flex items-start gap-3 flex-1">
+        <span class="material-symbols-outlined text-[#b45309] text-[26px]">{{ canOpenCash() ? 'lock' : 'support_agent' }}</span>
+        <div>
+          <p class="text-sm font-bold text-[#1b1c1a]">Caixa fechado</p>
+          <p class="text-xs text-[#4f4537]">
+            {{ canOpenCash()
+              ? 'Conte o troco da gaveta e abra o caixa para começar a vender.'
+              : 'Chame o responsável para abrir o caixa. Assim que ele abrir, a venda é liberada aqui sozinha.' }}
+          </p>
+        </div>
+      </div>
+      @if (canOpenCash()) {
+        <form class="flex items-center gap-2" (ngSubmit)="openCashRegister()">
+          <input
+            type="text"
+            inputmode="decimal"
+            name="pdvOpeningAmount"
+            [(ngModel)]="openingAmount"
+            placeholder="Troco R$ 0,00"
+            aria-label="Troco inicial"
+            class="w-36 border border-[#e4e2df] bg-white rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40"
+          />
+          <button
+            type="submit"
+            [disabled]="isOpeningCash()"
+            class="px-4 py-2.5 rounded-xl bg-[#0F1F3D] hover:bg-[#16294F] text-white text-sm font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            {{ isOpeningCash() ? 'Abrindo…' : 'Abrir caixa' }}
+          </button>
+        </form>
+      }
+    </div>
+  } @else if (needsCashChoice()) {
+    <div class="rounded-xl md:rounded-2xl border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-4 flex flex-col md:flex-row md:items-center gap-3">
+      <div class="flex items-start gap-3 flex-1">
+        <span class="material-symbols-outlined text-[#b45309] text-[26px]">point_of_sale</span>
+        <div>
+          <p class="text-sm font-bold text-[#1b1c1a]">Em qual caixa você está?</p>
+          <p class="text-xs text-[#4f4537]">Há mais de um caixa aberto. Escolha a gaveta deste computador; ele vai lembrar.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @for (p of openCashPoints(); track p.id) {
+          <button
+            type="button"
+            (click)="chooseCashPoint(p.id)"
+            class="px-4 py-2.5 rounded-xl bg-[#0F1F3D] hover:bg-[#16294F] text-white text-sm font-bold cursor-pointer"
+          >
+            {{ p.name }}
+          </button>
+        }
+      </div>
+    </div>
+  }
 
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-5 md:gap-6 items-start">
     <!-- Coluna esquerda: catálogo -->

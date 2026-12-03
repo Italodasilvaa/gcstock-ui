@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ApiDataService } from '../../core/services/api-data';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AppStateService } from '../../core/services/app-state';
@@ -79,12 +80,19 @@ export class Configuracoes {
   protected readonly transferringEmployee = signal<Employee | null>(null);
   protected transferTargetCompanyId = '';
 
+  /** "equipe" = tela Funcionários (menu próprio); "config" = taxas de pagamento e alertas. */
+  protected readonly mode: 'config' | 'equipe' =
+    inject(ActivatedRoute).snapshot.data['mode'] === 'equipe' ? 'equipe' : 'config';
+
   constructor() {
-    this.api.getFees().subscribe((list) => this.fees.set(list));
-    this.api.getAlertConfig().subscribe((config) => (this.alertForm = config));
+    if (this.mode === 'config') {
+      this.api.getFees().subscribe((list) => this.fees.set(list));
+      this.api.getAlertConfig().subscribe((config) => (this.alertForm = config));
+      return;
+    }
+
     this.refreshEmployees();
     this.api.getPermissions().subscribe((list) => this.permissionCatalog.set(list));
-
     const currentCompanyId = this.appState.session()?.company.id;
     this.api
       .getMyCompanies()
@@ -278,6 +286,22 @@ export class Configuracoes {
   }
 
   /** Quantas permissões do grupo estão marcadas. */
+  /** Grupos de permissão abertos no cadastro do funcionário (começam fechados; a seta abre). */
+  protected readonly expandedPermissionGroups = signal<ReadonlySet<string>>(new Set());
+
+  protected isPermissionGroupOpen(name: string): boolean {
+    return this.expandedPermissionGroups().has(name);
+  }
+
+  protected togglePermissionGroup(name: string): void {
+    this.expandedPermissionGroups.update((open) => {
+      const next = new Set(open);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
   protected groupSelectedCount(items: PermissionInfo[]): number {
     return items.filter((p) => this.hasEmployeePermission(p.key)).length;
   }
