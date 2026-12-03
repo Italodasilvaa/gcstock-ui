@@ -7,6 +7,7 @@ import { PERMISSION } from '../../core/models/permissions';
 import { DatePipe } from '@angular/common';
 import { Client, ClientHistory } from '../../core/models/models';
 import { createPager } from '../../shared/pagination/pager';
+import { todayLocalIso } from '../../core/utils/date-range';
 import { Paginator } from '../../shared/pagination/paginator';
 
 interface ClientFormModel {
@@ -131,6 +132,90 @@ export class Clientes {
 
   protected closeHistory(): void {
     this.historyOpen.set(false);
+  }
+
+  // ---------------------------------------------------------------- pagamento do cliente (abate a dívida)
+  protected readonly paymentMethods = ['Dinheiro', 'Pix', 'Cartão de débito', 'Cartão de crédito', 'Transferência', 'Outro'];
+  protected readonly paymentClient = signal<Client | null>(null);
+  protected readonly isSavingPayment = signal(false);
+  protected readonly paymentError = signal<string | null>(null);
+  protected readonly today = todayLocalIso();
+  protected paymentForm = { amount: null as number | null, date: this.today, method: 'Dinheiro' };
+
+  /** Quanto ainda fica devendo com o valor digitado (para mostrar antes de confirmar). */
+  protected remainingAfterPayment(): number {
+    const debt = this.paymentClient()?.openBalance ?? 0;
+    return Math.max(0, Math.round((debt - (Number(this.paymentForm.amount) || 0)) * 100) / 100);
+  }
+
+  protected openPayment(client: Client): void {
+    if (!this.appState.requirePermission(PERMISSION.ReceivablesSettle)) return;
+    if ((client.openBalance ?? 0) <= 0) {
+      this.appState.toastWarning(`${client.name} não tem dívida em aberto.`);
+      return;
+    }
+    this.paymentForm = { amount: null, date: todayLocalIso(), method: 'Dinheiro' };
+    this.paymentError.set(null);
+    this.paymentClient.set(client);
+  }
+
+  protected closePayment(): void {
+    if (!this.isSavingPayment()) this.paymentClient.set(null);
+  }
+
+  /** Preenche o valor com a dívida inteira. */
+  protected payAll(): void {
+    this.paymentForm.amount = this.paymentClient()?.openBalance ?? null;
+  }
+
+  protected savePayment(): void {
+    const client = this.paymentClient();
+    if (!client) return;
+    const amount = Math.round((Number(this.paymentForm.amount) || 0) * 100) / 100;
+    const debt = client.openBalance ?? 0;
+    if (amount <= 0) {
+      this.paymentError.set('Informe o valor pago.');
+      return;
+    }
+    if (amount - debt > 0.004) {
+      this.paymentError.set(`O valor passa da dívida (${this.formatCurrency(debt)}).`);
+      return;
+    }
+    if (!this.paymentForm.date) {
+      this.paymentError.set('Informe a data do pagamento.');
+      return;
+    }
+    if (this.paymentForm.date > todayLocalIso()) {
+      this.paymentError.set('A data do pagamento não pode ser no futuro.');
+      return;
+    }
+
+    this.paymentError.set(null);
+    this.isSavingPayment.set(true);
+    this.api
+      .registerClientPayment(client.id, { amount, paymentDate: this.paymentForm.date, method: this.paymentForm.method })
+      .subscribe({
+        next: (result) => {
+          this.isSavingPayment.set(false);
+          this.paymentClient.set(null);
+          this.clients.update((list) => list.map((c) => (c.id === result.client.id ? result.client : c)));
+          // Histórico aberto do mesmo cliente: recarrega para mostrar a dívida e o pagamento novos.
+          if (this.historyOpen() && this.history()?.client.id === client.id) {
+            this.api.getClientHistory(client.id).subscribe((h) => this.history.set(h));
+          }
+          this.appState.triggerToast(
+            result.remainingDebt > 0
+              ? `Pagamento de ${this.formatCurrency(result.amountApplied)} registrado. ${client.name} ainda deve ${this.formatCurrency(result.remainingDebt)}.`
+              : `Pagamento de ${this.formatCurrency(result.amountApplied)} registrado. ${client.name} quitou a dívida!`,
+            'success',
+          );
+        },
+        error: (err: { status?: number; error?: { message?: string } }) => {
+          this.isSavingPayment.set(false);
+          if (err?.status === 403) return; // o interceptor já avisa que falta permissão
+          this.paymentError.set(err?.error?.message ?? 'Não foi possível registrar o pagamento. Tente novamente.');
+        },
+      });
   }
 
   protected paymentLabel(mode: string): string {

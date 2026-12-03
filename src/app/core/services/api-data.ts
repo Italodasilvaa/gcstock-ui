@@ -18,6 +18,7 @@ import {
   CardSettlementTitle,
   Dashboard,
   ClientHistory,
+  ClientPaymentResult,
   Client,
   CompanyTenant,
   Employee,
@@ -517,6 +518,14 @@ export class ApiDataService {
   /** Histórico completo do cliente: todas as compras, indicadores e o que mais compra. */
   getClientHistory(id: string): Observable<ClientHistory> {
     return this.http.get<ClientHistory>(`${BASE}/clientes/${id}/historico`);
+  }
+
+  /** Pagamento do cliente: abate a dívida a partir da parcela mais antiga, na data informada. */
+  registerClientPayment(
+    id: string,
+    data: { amount: number; paymentDate: string; method: string },
+  ): Observable<ClientPaymentResult> {
+    return this.http.post<ClientPaymentResult>(`${BASE}/clientes/${id}/pagamentos`, data);
   }
 
   /** Indicadores do painel (comercial, financeiro, estoque e kits), de dados reais. */
