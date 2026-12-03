@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CashDaySummary, CashPoint, CashRegister } from '../../core/models/models';
@@ -128,6 +128,17 @@ export class CaixaDia {
     this.loadPoints();
     this.loadSummary();
     effect(() => this.loadHistory(this.historyRange()));
+
+    // Outro computador pode abrir ou fechar um caixa: confere a cada 30 s e ao voltar para esta aba.
+    const poll = setInterval(() => this.loadPoints(), 30000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') this.refreshAll();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', onVisible);
+    });
   }
 
   // ---- Carregamento

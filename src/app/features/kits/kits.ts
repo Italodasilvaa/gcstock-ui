@@ -95,8 +95,21 @@ export class Kits {
     this.api.getKits().subscribe((list) => this.kits.set(list));
   }
 
-  protected stockBadgeClass(status: BarbecueKit['stockStatus']): string {
-    switch (status) {
+  /** Kit sem estoque para montar ao menos 1 (falta algum componente). */
+  protected isUnavailable(kit: BarbecueKit): boolean {
+    return kit.components.length === 0 || kit.stockAvailable < 1;
+  }
+
+  /** Componentes que não têm estoque suficiente para montar 1 kit. */
+  protected missingComponents(kit: BarbecueKit): string {
+    if (kit.components.length === 0) return 'Kit sem componentes cadastrados.';
+    const missing = kit.components.filter((c) => c.availableStock < c.quantity).map((c) => c.name);
+    return missing.length ? `Falta no estoque: ${missing.join(', ')}` : 'Sem estoque suficiente dos componentes.';
+  }
+
+  protected stockBadgeClass(kit: BarbecueKit): string {
+    if (this.isUnavailable(kit)) return 'bg-[#ba1a1a] text-white border border-[#ba1a1a]';
+    switch (kit.stockStatus) {
       case 'amplo':
         return 'bg-[#4caf50]/10 text-[#4caf50] border border-[#4caf50]/30';
       case 'alerta':
@@ -106,8 +119,9 @@ export class Kits {
     }
   }
 
-  protected stockLabel(status: BarbecueKit['stockStatus']): string {
-    switch (status) {
+  protected stockLabel(kit: BarbecueKit): string {
+    if (this.isUnavailable(kit)) return 'Kit indisponível';
+    switch (kit.stockStatus) {
       case 'amplo':
         return 'Estoque amplo';
       case 'alerta':
@@ -343,6 +357,10 @@ export class Kits {
   }
 
   protected sellKit(kit: BarbecueKit): void {
+    if (this.isUnavailable(kit)) {
+      this.appState.toastWarning(`Kit indisponível. ${this.missingComponents(kit)}`);
+      return;
+    }
     this.cartBridge.setKitForSale(kit);
     this.router.navigateByUrl('/vendas');
   }
