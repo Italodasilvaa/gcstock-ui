@@ -573,6 +573,8 @@ export interface CashSessionBrief {
   sessionId: string;
   openedAt: string;
   openedBy: string;
+  /** Foi o usuário logado que abriu: ele precisa fechar antes de sair do sistema. */
+  openedByMe: boolean;
 }
 
 /** Caixa da loja (a gaveta): "Caixa 1", "Caixa 2"... e o turno aberto nele, se houver. */

@@ -295,15 +295,24 @@ export class VendasPdv implements OnInit {
     });
   }
 
-  /** Com o caixa fechado, confere a cada 15 s se o responsável já abriu (libera a venda sozinho). */
+  /**
+   * Confere o caixa sozinho (alguém pode abrir ou fechar em outro computador): a cada 15 s com o caixa fechado, para
+   * liberar a venda assim que abrirem, e a cada 30 s com ele aberto, para saber se fecharam.
+   */
   private updateCashPolling(): void {
-    if (this.isCashClosed() && !this.cashPoll) {
-      this.cashPoll = setInterval(() => this.loadCashPoints(), 15000);
-    } else if (!this.isCashClosed() && this.cashPoll) {
-      clearInterval(this.cashPoll);
-      this.cashPoll = null;
-    }
+    const interval = this.isCashClosed() ? 15000 : 30000;
+    if (this.cashPoll && this.cashPollInterval === interval) return;
+    if (this.cashPoll) clearInterval(this.cashPoll);
+    this.cashPollInterval = interval;
+    this.cashPoll = setInterval(() => this.loadCashPoints(), interval);
   }
+
+  private cashPollInterval = 0;
+
+  /** Voltou para esta aba/janela: confere o caixa na hora. */
+  private readonly onPageVisible = () => {
+    if (document.visibilityState === 'visible') this.loadCashPoints();
+  };
 
   protected chooseCashPoint(id: string): void {
     this.cashSelection.select(id);
@@ -344,8 +353,10 @@ export class VendasPdv implements OnInit {
   ngOnInit(): void {
     this.loadStock();
     this.loadCashPoints();
+    document.addEventListener('visibilitychange', this.onPageVisible);
     this.destroyRef.onDestroy(() => {
       if (this.cashPoll) clearInterval(this.cashPoll);
+      document.removeEventListener('visibilitychange', this.onPageVisible);
     });
     this.api.getClients().subscribe((list) => this.clients.set(list));
     this.loadCategories();
@@ -355,7 +366,10 @@ export class VendasPdv implements OnInit {
     });
 
     const pendingKit = this.cartBridge.consumeKitForSale();
-    if (pendingKit) {
+    // Kit sem estoque dos componentes não entra no carrinho (a tela de kits já bloqueia; aqui é a garantia).
+    if (pendingKit && pendingKit.stockAvailable < 1) {
+      this.appState.toastWarning(`O kit "${pendingKit.name}" está indisponível: falta algum componente no estoque.`);
+    } else if (pendingKit) {
       this.cart.set([
         {
           id: pendingKit.id,
@@ -782,6 +796,13 @@ export class VendasPdv implements OnInit {
         },
         error: (err: HttpErrorResponse) => {
           if (err.status === 403) return; // o interceptor já avisa que falta permissão
+          if (err.error?.code === 'caixa_fechado') {
+            // O caixa foi fechado (ou mudou) em outro computador: atualiza o aviso no topo.
+            this.isCartOpen.set(false);
+            this.loadCashPoints();
+            this.appState.toastWarning(err.error.message);
+            return;
+          }
           this.appState.triggerToast(err.error?.message ?? 'Não foi possível finalizar a venda. Tente novamente.');
         },
       });

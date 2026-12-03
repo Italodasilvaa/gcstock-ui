@@ -28,12 +28,13 @@
       @for (kit of pager.pageItems(); track kit.id) {
         <div class="bg-white border border-[#e4e2df] rounded-2xl overflow-hidden shadow-sm flex flex-col">
           <div class="relative h-40 w-full bg-[#f5f3f0]">
-            <img [src]="kit.imageUrl" [alt]="kit.name" class="w-full h-full object-cover" />
+            <img [src]="kit.imageUrl" [alt]="kit.name" class="w-full h-full object-cover" [class.grayscale]="isUnavailable(kit)" />
             <span
               class="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-1 rounded-full"
-              [class]="stockBadgeClass(kit.stockStatus)"
+              [class]="stockBadgeClass(kit)"
+              [title]="isUnavailable(kit) ? missingComponents(kit) : ''"
             >
-              {{ stockLabel(kit.stockStatus) }}
+              {{ stockLabel(kit) }}
             </span>
           </div>
 
@@ -156,11 +157,14 @@
                 <span class="material-symbols-outlined text-[16px]">content_copy</span>
               </button>
               <button
+                type="button"
                 (click)="sellKit(kit)"
-                class="flex-1 flex items-center justify-center gap-1 text-[12px] font-bold text-[#1b1c1a] bg-[#d8a34a] hover:bg-[#c8933d] rounded-lg py-2 cursor-pointer transition-colors"
+                [disabled]="isUnavailable(kit)"
+                [title]="isUnavailable(kit) ? missingComponents(kit) : 'Levar este kit para o PDV'"
+                class="flex-1 flex items-center justify-center gap-1 text-[12px] font-bold text-[#1b1c1a] bg-[#d8a34a] hover:bg-[#c8933d] rounded-lg py-2 cursor-pointer transition-colors disabled:bg-[#e4e2df] disabled:text-[#827565] disabled:cursor-not-allowed"
               >
-                <span class="material-symbols-outlined text-[16px]">point_of_sale</span>
-                Vender este Kit
+                <span class="material-symbols-outlined text-[16px]">{{ isUnavailable(kit) ? 'block' : 'point_of_sale' }}</span>
+                {{ isUnavailable(kit) ? 'Kit indisponível' : 'Vender este Kit' }}
               </button>
               <button
                 [hidden]="!can(PERMISSION.KitsDelete)"
