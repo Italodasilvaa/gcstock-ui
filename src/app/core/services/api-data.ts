@@ -14,6 +14,8 @@ import {
   CreateStockLossRequest,
   LotProfit,
   MonthlyBalance,
+  MonthlyCash,
+  CapitalOverview,
   FinancialSummary,
   CardSettlementTitle,
   Dashboard,
@@ -281,6 +283,16 @@ export class ApiDataService {
   /** Balanço mês a mês de um ano. */
   getMonthlyBalance(year: number): Observable<MonthlyBalance[]> {
     return this.http.get<MonthlyBalance[]>(`${BASE}/financeiro/balanco-mensal?ano=${year}`);
+  }
+
+  /** Dinheiro mês a mês de um ano (entrou e para onde saiu). */
+  getMonthlyCash(year: number): Observable<MonthlyCash[]> {
+    return this.http.get<MonthlyCash[]>(`${BASE}/financeiro/caixa/mensal?ano=${year}`);
+  }
+
+  /** Para onde foi o capital aplicado na loja (foto de hoje). */
+  getCapitalOverview(): Observable<CapitalOverview> {
+    return this.http.get<CapitalOverview>(`${BASE}/financeiro/caixa/capital`);
   }
 
   /** Lucro por lote no período (yyyy-MM-dd). */

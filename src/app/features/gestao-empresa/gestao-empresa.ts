@@ -7,20 +7,28 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { AppStateService } from '../../core/services/app-state';
 import { PERMISSION } from '../../core/models/permissions';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AccountsPayableTitle, CapitalContribution, CashMovement, CashSummary, Employee } from '../../core/models/models';
+import {
+  AccountsPayableTitle,
+  CapitalContribution,
+  CapitalOverview,
+  CashMovement,
+  CashSummary,
+  Employee,
+} from '../../core/models/models';
 import { DateRange, emptyDateRange, isWithinDateRange, monthToDateRange } from '../../core/utils/date-range';
 import { COMPANY_SEGMENTS } from '../../core/utils/company-segments';
 import { DateRangeFilter } from '../../shared/date-range-filter/date-range-filter';
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
+import { Section } from '../../shared/section/section';
 
 type ExpenseCategory = 'outros' | 'equipamento';
 /** Aporte = dinheiro que você colocou na empresa (entra no caixa, +); Despesa = gasto (sai do caixa, −), inclusive equipamento. */
 type EntryKind = 'aporte' | 'despesa';
 
 const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
-  { value: 'outros', label: 'Despesa geral (aluguel, energia, serviços...)' },
-  { value: 'equipamento', label: 'Equipamento / reforma (freezer, balança, serra...)' },
+  { value: 'outros', label: 'Despesa do dia a dia (luz, água, aluguel, serviços...)' },
+  { value: 'equipamento', label: 'Investimento na loja (montagem, móveis, máquinas, reforma...)' },
 ];
 
 interface ExpenseFormModel {
@@ -47,7 +55,7 @@ function emptyExpenseForm(): ExpenseFormModel {
 
 @Component({
   selector: 'app-gestao-empresa',
-  imports: [FormsModule, DatePipe, DateRangeFilter, Paginator],
+  imports: [FormsModule, DatePipe, DateRangeFilter, Paginator, Section],
   templateUrl: './gestao-empresa.html',
 })
 export class GestaoEmpresa {
@@ -145,13 +153,19 @@ export class GestaoEmpresa {
   protected readonly cashRange = signal<DateRange>(monthToDateRange(todayIso().slice(0, 7)));
   protected readonly cash = signal<CashSummary | null>(null);
   protected readonly isLoadingCash = signal(false);
-  /**
-   * Caixa hoje + a receber + estoque (a custo) − o que ainda falta pagar. As compras já saíram do caixa na entrada,
-   * então só as despesas em aberto são descontadas aqui.
-   */
-  protected readonly netWorth = computed(() => {
-    const c = this.cash();
-    return c ? c.currentBalance + c.toReceive + c.stockValue - (c.toPay - c.purchasesUnpaid) : 0;
+
+  // ---- A empresa desde o início: um caixa único; produtos (giro) e investimento na loja separados
+  protected readonly capital = signal<CapitalOverview | null>(null);
+  /** Quanto do investimento na loja o lucro já pagou (0 a 100%) e quanto falta. */
+  protected readonly payback = computed(() => {
+    const c = this.capital();
+    const investments = c?.investments ?? 0;
+    if (!c || !(investments > 0)) return null;
+    const recovered = Math.max(0, Math.min(c.netProfit ?? 0, investments));
+    return {
+      percent: Math.round((recovered / investments) * 100),
+      missing: investments - recovered,
+    };
   });
   protected readonly employees = signal<Employee[]>([]);
   protected readonly isModalOpen = signal(false);
@@ -200,6 +214,10 @@ export class GestaoEmpresa {
     this.api.getEmployees().subscribe((list) => this.employees.set(list));
     this.api.getContributions().subscribe((list) => this.contributions.set(list));
     this.loadCash(this.cashRange());
+    this.api.getCapitalOverview().subscribe({
+      next: (overview) => this.capital.set(overview),
+      error: (err) => this.appState.notifyLoadError(err, 'o resumo do capital'),
+    });
   }
 
   private loadCash(range: DateRange): void {
@@ -226,13 +244,13 @@ export class GestaoEmpresa {
       case 'recebimento':
         return 'Recebimento';
       case 'compra':
-        return 'Compra';
+        return 'Compra (estoque)';
       case 'devolucao_compra':
         return 'Devolução de compra';
       case 'devolucao_venda':
         return 'Devolução a cliente';
       case 'equipamento':
-        return 'Equipamento';
+        return 'Investimento na loja';
       case 'despesa':
         return 'Despesa';
     }
@@ -260,19 +278,19 @@ export class GestaoEmpresa {
   }
 
   protected formatCurrency(value: number): string {
-    return (value ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    return (Number.isFinite(value) ? value : 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
   protected categoryLabel(category: AccountsPayableTitle['category']): string {
     switch (category) {
       case 'equipamento':
-        return 'Equipamento';
+        return 'Investimento';
       case 'investimento':
         return 'Aporte';
       case 'compras':
         return 'Compras';
       case 'outros':
-        return 'Despesa';
+        return 'Dia a dia';
     }
   }
 
