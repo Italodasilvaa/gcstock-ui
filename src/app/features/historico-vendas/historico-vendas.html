@@ -7,7 +7,9 @@
     <div>
       <h1 class="text-[20px] md:text-[22px] font-bold text-[#1b1c1a] leading-tight">Histórico de Vendas</h1>
       <p class="text-xs md:text-sm text-[#827565]">
-        Vendas feitas no PDV, com itens, preços e forma de pagamento. Errou algo? Cancele a venda para devolver o estoque.
+        {{ seesAllSales
+          ? 'Vendas feitas no PDV, com itens, preços e forma de pagamento. Errou algo? Cancele a venda para devolver o estoque.'
+          : 'Suas vendas no PDV, com itens, preços e forma de pagamento.' }}
       </p>
     </div>
   </div>

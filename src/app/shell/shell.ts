@@ -324,7 +324,38 @@ export class Shell implements OnDestroy {
       });
   }
 
+  /**
+   * Sair: quem abriu um caixa que ainda está aberto precisa fechá-lo antes (conta o dinheiro da gaveta). Se a consulta
+   * dos caixas falhar, deixa sair para não prender ninguém no sistema.
+   */
   protected logout(): void {
+    // O dono sai quando quiser, mesmo com um caixa aberto por ele.
+    if (this.appState.isOwner()) {
+      this.doLogout();
+      return;
+    }
+    this.api.getCashPoints().subscribe({
+      next: async (points) => {
+        const mine = points.filter((p) => p.active && p.openSession?.openedByMe);
+        if (mine.length === 0) {
+          this.doLogout();
+          return;
+        }
+        const names = mine.map((p) => p.name).join(', ');
+        const goClose = await this.confirmDialog.ask({
+          title: 'Feche o caixa antes de sair',
+          message: `Você abriu ${mine.length > 1 ? 'os caixas' : 'o'} ${names} e ${mine.length > 1 ? 'eles ainda estão abertos' : 'ele ainda está aberto'}. Conte o dinheiro da gaveta e feche o caixa para poder sair.`,
+          confirmLabel: 'Ir fechar o caixa',
+          cancelLabel: 'Continuar no sistema',
+          tone: 'warning',
+        });
+        if (goClose) this.router.navigateByUrl('/caixa-dia');
+      },
+      error: () => this.doLogout(),
+    });
+  }
+
+  private doLogout(): void {
     this.appState.logout();
     this.router.navigateByUrl('/login');
   }

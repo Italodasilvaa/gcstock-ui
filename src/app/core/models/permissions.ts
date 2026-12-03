@@ -35,6 +35,8 @@ export const PERMISSION = {
   /** Alterar o preço de um item no carrinho do PDV. */
   SalesEditPrice: 'vendas.alterar-preco',
   SalesExceedCredit: 'vendas.exceder-limite',
+  /** Ver no histórico as vendas de todos (sem ela, só as próprias). */
+  SalesViewAll: 'vendas.ver-todas',
   /** Cancelar (estornar) vendas já finalizadas. */
   SalesCancel: 'vendas.cancelar',
   // Caixa do dia

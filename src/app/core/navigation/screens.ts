@@ -33,7 +33,8 @@ export const SCREENS: ScreenAccess[] = [
     label: 'Histórico de Vendas',
     icon: 'receipt_long',
     section: 'Operação',
-    access: [PERMISSION.SalesHistoryView, PERMISSION.SalesCancel],
+    // Quem vende vê o histórico das próprias vendas; "Ver vendas de todos" mostra as da equipe.
+    access: [PERMISSION.SalesHistoryView, PERMISSION.SalesCreate, PERMISSION.SalesCancel, PERMISSION.SalesViewAll],
   },
   {
     path: '/clientes',

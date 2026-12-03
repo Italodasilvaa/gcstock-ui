@@ -31,6 +31,10 @@ export class HistoricoVendas {
   private readonly api = inject(ApiDataService);
   private readonly appState = inject(AppStateService);
 
+  /** Vê as vendas de todos (dono, Administrador ou "Ver vendas de todos"); senão a API manda só as próprias. */
+  protected readonly seesAllSales =
+    this.appState.isAdmin() || this.appState.can(PERMISSION.SalesViewAll);
+
   protected readonly sales = signal<SaleHistory[]>([]);
   protected readonly isLoading = signal(true);
   protected readonly search = signal('');
