@@ -50,7 +50,7 @@
               <th class="text-left px-4 py-3 font-semibold">Telefone</th>
               <th class="text-left px-4 py-3 font-semibold">Fidelidade</th>
               <th class="text-right px-4 py-3 font-semibold">Limite de crédito</th>
-              <th class="text-right px-4 py-3 font-semibold">Comprado / em aberto</th>
+              <th class="text-right px-4 py-3 font-semibold">Deve</th>
               <th class="text-left px-4 py-3 font-semibold">Cortes favoritos</th>
               <th class="text-right px-4 py-3 font-semibold">Ações</th>
             </tr>
@@ -95,9 +95,10 @@
                   }
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <p class="font-bold text-[#0F1F3D]">{{ formatCurrency(client.totalSpent) }}</p>
                   @if ((client.openBalance ?? 0) > 0) {
-                    <p class="text-[11px] font-semibold text-[#ba1a1a]">Em aberto {{ formatCurrency(client.openBalance ?? 0) }}</p>
+                    <p class="font-bold text-[#ba1a1a]">{{ formatCurrency(client.openBalance ?? 0) }}</p>
+                  } @else {
+                    <p class="text-[12px] font-semibold text-[#2e7d32]">Em dia</p>
                   }
                 </td>
                 <td class="px-4 py-3 text-[#827565] max-w-[220px] truncate" [title]="client.favoriteCuts">
@@ -105,6 +106,17 @@
                 </td>
                 <td class="px-4 py-3 text-right">
                   <div class="flex items-center justify-end gap-1">
+                    @if ((client.openBalance ?? 0) > 0 && can(PERMISSION.ReceivablesSettle)) {
+                      <button
+                        type="button"
+                        (click)="openPayment(client)"
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-lg cursor-pointer transition-colors text-[#2e7d32] hover:bg-[#2e7d32]/10"
+                        title="Registrar pagamento"
+                        aria-label="Registrar pagamento"
+                      >
+                        <span class="material-symbols-outlined text-[18px]">payments</span>
+                      </button>
+                    }
                     <button
                       type="button"
                       (click)="openHistory(client)"
@@ -294,24 +306,43 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-3">
-            <p class="text-[10px] uppercase font-bold text-[#827565]">Total comprado</p>
-            <p class="text-base font-black text-[#0F1F3D]">{{ formatCurrency(h.client.totalSpent) }}</p>
+        <div
+          class="rounded-xl border p-4 flex items-center justify-between gap-3 flex-wrap"
+          [class]="(h.client.openBalance ?? 0) > 0 ? 'border-[#ba1a1a]/20 bg-[#ba1a1a]/5' : 'border-[#2e7d32]/20 bg-[#2e7d32]/5'"
+        >
+          <div>
+            <p class="text-[11px] uppercase font-bold text-[#827565]">Deve</p>
+            @if ((h.client.openBalance ?? 0) > 0) {
+              <p class="text-2xl font-black text-[#ba1a1a]">{{ formatCurrency(h.client.openBalance ?? 0) }}</p>
+            } @else {
+              <p class="text-2xl font-black text-[#2e7d32]">Em dia</p>
+            }
           </div>
-          <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-3">
-            <p class="text-[10px] uppercase font-bold text-[#827565]">Já pago</p>
-            <p class="text-base font-black text-[#2e7d32]">{{ formatCurrency(h.client.totalPaid ?? 0) }}</p>
-          </div>
-          <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-3">
-            <p class="text-[10px] uppercase font-bold text-[#827565]">Em aberto</p>
-            <p class="text-base font-black" [class]="(h.client.openBalance ?? 0) > 0 ? 'text-[#ba1a1a]' : 'text-[#1b1c1a]'">{{ formatCurrency(h.client.openBalance ?? 0) }}</p>
-          </div>
-          <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-3">
-            <p class="text-[10px] uppercase font-bold text-[#827565]">Ticket médio</p>
-            <p class="text-base font-black text-[#1b1c1a]">{{ formatCurrency(h.client.averageTicket ?? 0) }}</p>
-          </div>
+          @if ((h.client.openBalance ?? 0) > 0 && can(PERMISSION.ReceivablesSettle)) {
+            <button
+              type="button"
+              (click)="openPayment(h.client)"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#2e7d32] hover:bg-[#256628] text-white text-sm font-bold rounded-lg cursor-pointer"
+            >
+              <span class="material-symbols-outlined text-[18px]">payments</span>
+              Registrar pagamento
+            </button>
+          }
         </div>
+
+        @if ((h.payments ?? []).length > 0) {
+          <div>
+            <p class="font-bold text-[#1b1c1a] text-sm mb-1">Pagamentos recebidos</p>
+            <div class="rounded-lg border border-[#e4e2df] divide-y divide-[#efeeeb] max-h-48 overflow-y-auto">
+              @for (pay of h.payments; track $index) {
+                <div class="px-3 py-2 flex items-center justify-between text-[12px]">
+                  <span class="text-[#4f4537]">{{ pay.date | date: 'dd/MM/yyyy' }} • {{ pay.method }}</span>
+                  <span class="font-semibold text-[#2e7d32]">{{ formatCurrency(pay.amount) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-[12px] text-[#4f4537]">
           <p><span class="font-semibold">Compras:</span> {{ h.client.purchaseCount ?? 0 }}</p>
@@ -392,5 +423,117 @@
         </div>
       }
     </div>
+  </div>
+}
+
+<!-- Registrar pagamento: o valor abate a dívida a partir da parcela mais antiga -->
+@if (paymentClient(); as pc) {
+  <div class="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4" (click)="closePayment()">
+    <form
+      (ngSubmit)="savePayment()"
+      (click)="$event.stopPropagation()"
+      class="bg-white rounded-2xl w-full max-w-md shadow-xl p-5 flex flex-col gap-4"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-[#1b1c1a] flex items-center gap-2">
+            <span class="material-symbols-outlined text-[#2e7d32]">payments</span>
+            Registrar pagamento
+          </h2>
+          <p class="text-[12px] text-[#827565]">{{ pc.name }}</p>
+        </div>
+        <button type="button" (click)="closePayment()" class="text-[#827565] hover:text-[#1b1c1a] cursor-pointer" aria-label="Fechar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="rounded-xl border border-[#ba1a1a]/20 bg-[#ba1a1a]/5 p-3 flex items-center justify-between">
+        <span class="text-[12px] font-semibold text-[#827565] uppercase">Dívida atual</span>
+        <span class="text-lg font-black text-[#ba1a1a]">{{ formatCurrency(pc.openBalance ?? 0) }}</span>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="paymentAmount" class="text-xs font-bold text-[#4f4537]">Valor pago (R$) *</label>
+        <div class="flex gap-2">
+          <input
+            id="paymentAmount"
+            name="paymentAmount"
+            type="number"
+            inputmode="decimal"
+            min="0.01"
+            step="0.01"
+            [(ngModel)]="paymentForm.amount"
+            placeholder="0,00"
+            class="flex-1 min-w-0 px-3 py-2.5 rounded-lg border border-[#e4e2df] text-base font-semibold focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40"
+          />
+          <button
+            type="button"
+            (click)="payAll()"
+            class="shrink-0 px-3 py-2 rounded-lg border border-[#2e7d32]/40 text-[#2e7d32] text-xs font-bold hover:bg-[#2e7d32]/10 cursor-pointer"
+          >
+            Quitar tudo
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label for="paymentDate" class="text-xs font-bold text-[#4f4537]">Data do pagamento *</label>
+          <input
+            id="paymentDate"
+            name="paymentDate"
+            type="date"
+            [max]="today"
+            [(ngModel)]="paymentForm.date"
+            class="px-3 py-2.5 rounded-lg border border-[#e4e2df] text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="paymentMethod" class="text-xs font-bold text-[#4f4537]">Forma</label>
+          <select
+            id="paymentMethod"
+            name="paymentMethod"
+            [(ngModel)]="paymentForm.method"
+            class="px-3 py-2.5 rounded-lg border border-[#e4e2df] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40"
+          >
+            @for (m of paymentMethods; track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <p class="text-[12px] text-[#4f4537]">
+        @if (remainingAfterPayment() > 0) {
+          Depois deste pagamento ainda vai dever
+          <span class="font-bold text-[#ba1a1a]">{{ formatCurrency(remainingAfterPayment()) }}</span>.
+        } @else if ((paymentForm.amount ?? 0) > 0) {
+          <span class="font-bold text-[#2e7d32]">Este pagamento quita a dívida.</span>
+        }
+        <span class="block text-[11px] text-[#827565] mt-0.5">O valor abate primeiro as parcelas que vencem antes e entra no caixa na data informada.</span>
+      </p>
+
+      @if (paymentError()) {
+        <p class="text-xs font-semibold text-[#ba1a1a]">{{ paymentError() }}</p>
+      }
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          (click)="closePayment()"
+          [disabled]="isSavingPayment()"
+          class="px-4 py-2.5 bg-[#f5f3f0] hover:bg-[#efeeeb] text-[#1b1c1a] text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSavingPayment()"
+          class="px-4 py-2.5 bg-[#2e7d32] hover:bg-[#256628] text-white text-sm font-bold rounded-lg cursor-pointer disabled:opacity-50"
+        >
+          {{ isSavingPayment() ? 'Registrando...' : 'Registrar pagamento' }}
+        </button>
+      </div>
+    </form>
   </div>
 }

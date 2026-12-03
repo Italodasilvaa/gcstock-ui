@@ -620,6 +620,21 @@ export interface ClientHistory {
   purchases: ClientPurchase[];
   topProducts: ClientTopItem[];
   topKits: ClientTopItem[];
+  /** Pagamentos recebidos do cliente (mesmo dia e mesma forma ficam juntos). */
+  payments?: ClientPayment[];
+}
+
+export interface ClientPayment {
+  date: string;
+  amount: number;
+  method: string;
+}
+
+export interface ClientPaymentResult {
+  amountApplied: number;
+  remainingDebt: number;
+  settledTitles: number;
+  client: Client;
 }
 
 export interface CardSettlementTitle {
