@@ -93,7 +93,10 @@
                 <td class="px-4 py-3 text-right text-[13px] text-[#4f4537]">{{ purchase.itemsCount }}</td>
                 <td class="px-4 py-3 text-right text-[13px] text-[#4f4537]">{{ purchase.totalWeightKg }}</td>
                 <td class="px-4 py-3 text-right text-[13px] font-bold text-[#1b1c1a]">
-                  {{ formatCurrency(purchase.totalAmount) }}
+                  {{ formatCurrency(purchaseTotal(purchase)) }}
+                  @if (purchase.shippingCost > 0) {
+                    <span class="block text-[10px] font-normal text-[#827565]">inclui frete {{ formatCurrency(purchase.shippingCost) }}</span>
+                  }
                 </td>
                 <td class="px-4 py-3 text-[13px] text-[#4f4537]">{{ purchase.paymentCondition }}</td>
                 <td class="px-4 py-3">
@@ -160,7 +163,12 @@
                       <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12px] text-[#4f4537]">
                         <span><span class="font-semibold">CNPJ:</span> {{ purchase.supplierCnpj || 'Não informado' }}</span>
                         <span><span class="font-semibold">SIF:</span> {{ purchase.supplierSif || 'Não aplicável' }}</span>
-                        <span><span class="font-semibold">Frete:</span> {{ formatCurrency(purchase.shippingCost) }}</span>
+                        <span><span class="font-semibold">Itens:</span> {{ formatCurrency(purchase.totalAmount) }}</span>
+                        <span>
+                          <span class="font-semibold">Frete:</span>
+                          {{ purchase.shippingCost > 0 ? formatCurrency(purchase.shippingCost) + ' (incluso no total)' : 'sem frete' }}
+                        </span>
+                        <span><span class="font-semibold">Total da compra:</span> {{ formatCurrency(purchaseTotal(purchase)) }}</span>
                         <span><span class="font-semibold">Forma de pagamento:</span> {{ paymentModeLabel(purchase.paymentMode) }}</span>
                       </div>
 
@@ -175,7 +183,7 @@
                           @if (purchase.refundStatus !== 'nao_aplicavel') {
                             <p>
                               <span class="font-semibold">Devolução do fornecedor:</span>
-                              {{ formatCurrency(purchase.refundedAmount) }} de {{ formatCurrency(purchase.totalAmount) }}
+                              {{ formatCurrency(purchase.refundedAmount) }} de {{ formatCurrency(purchaseTotal(purchase)) }}
                             </p>
                             @for (refund of purchase.refunds ?? []; track refund.id) {
                               <p class="text-[11px]">
@@ -254,7 +262,12 @@
             </div>
             <div class="flex items-center justify-between mt-2 text-[12px] text-[#4f4537]">
               <span>{{ purchase.itemsCount }} itens • {{ purchase.totalWeightKg }} kg</span>
-              <span class="font-bold text-[#1b1c1a]">{{ formatCurrency(purchase.totalAmount) }}</span>
+              <span class="font-bold text-[#1b1c1a] text-right">
+                {{ formatCurrency(purchaseTotal(purchase)) }}
+                @if (purchase.shippingCost > 0) {
+                  <span class="block text-[10px] font-normal text-[#827565]">inclui frete {{ formatCurrency(purchase.shippingCost) }}</span>
+                }
+              </span>
             </div>
 
             <div class="flex justify-end mt-1">
@@ -440,6 +453,7 @@
               placeholder="Ex: 150,00 (vazio se não houve frete)"
               class="w-full px-3.5 py-2.5 rounded-lg border border-[#e4e2df] text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
             />
+            <p class="text-[11px] text-[#827565] mt-1">Entra no valor total da compra e sai do caixa junto com ela.</p>
           </div>
 
           <div>
@@ -652,6 +666,10 @@
 
           <p class="text-xs text-[#4f4537] font-semibold mt-2 text-right">
             {{ formItems().length }} item(ns) • {{ totalWeightKg() }} kg • Total dos itens: {{ formatCurrency(totalItemsAmount()) }}
+            @if ((form.shippingCost || 0) > 0) {
+              • Frete: {{ formatCurrency(form.shippingCost) }} •
+              <span class="font-bold text-[#1b1c1a]">Total da compra: {{ formatCurrency(formTotalWithShipping()) }}</span>
+            }
           </p>
         </fieldset>
 
@@ -686,7 +704,7 @@
         no histórico como cancelada. Só é possível se nada dela foi vendido ou perdido.
       </p>
       <p class="text-[13px] font-semibold text-[#1b1c1a] bg-[#f5f3f0] rounded-lg px-3 py-2">
-        {{ target.supplierName }} • {{ formatCurrency(target.totalAmount) }}
+        {{ target.supplierName }} • {{ formatCurrency(purchaseTotal(target)) }}
       </p>
       @if (target.paymentStatus === 'pago') {
         <p class="text-[12px] text-[#7f5700] bg-[#d8a34a]/15 border border-[#d8a34a]/40 rounded-lg px-3 py-2">
@@ -725,7 +743,7 @@
     <div class="bg-white rounded-2xl w-full max-w-md shadow-xl p-5 flex flex-col gap-3" (click)="$event.stopPropagation()">
       <h2 class="text-lg font-bold text-[#1b1c1a]">Devolução do fornecedor — {{ target.orderCode }}</h2>
       <p class="text-[13px] text-[#4f4537]">
-        Já devolvido: {{ formatCurrency(target.refundedAmount) }} de {{ formatCurrency(target.totalAmount) }}. O valor
+        Já devolvido: {{ formatCurrency(target.refundedAmount) }} de {{ formatCurrency(purchaseTotal(target)) }}. O valor
         registrado entra no caixa na data informada.
       </p>
       <div class="grid grid-cols-2 gap-3">
