@@ -21,6 +21,20 @@ export interface ProductCostHistoryEntry {
   purchaseCode?: string | null;
   createdAt: string;
   createdBy: string;
+  /** Preço de venda recalculado pela margem junto com o custo (vazio quando o preço é à mão). */
+  previousSellingPrice?: number | null;
+  newSellingPrice?: number | null;
+}
+
+/**
+ * Preço pela margem sobre o custo (mesma conta da API): custo × (1 + margem%), arredondado para cima até o ",90".
+ * Ex.: custo R$ 45,00 + 50% = R$ 67,50 → R$ 67,90. Sem custo ou sem margem: 0.
+ */
+export function priceFromMarkup(cost: number, markupPercent: number): number {
+  if (!(cost > 0) || !(markupPercent > 0)) return 0;
+  const exact = Math.round(cost * (1 + markupPercent / 100) * 100) / 100;
+  const price = Math.floor(exact) + 0.9;
+  return Math.round((price < exact ? price + 1 : price) * 100) / 100;
 }
 
 export interface ProductItem {
@@ -35,6 +49,8 @@ export interface ProductItem {
   minStock: number;
   costPrice: number;
   sellingPrice: number;
+  /** Margem sobre o custo (%) que calcula o preço de venda a cada nota; vazio = preço à mão. */
+  markupPercent?: number | null;
   isPerishable: boolean;
   alertDays: number;
   storageTemp: string;

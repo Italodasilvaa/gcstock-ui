@@ -108,7 +108,17 @@
               @if (canSeeCost()) {
                 <td class="px-4 py-3 text-[#4f4537]">{{ formatCurrency(product.costPrice) }}</td>
               }
-              <td class="px-4 py-3 font-semibold text-[#1b1c1a]">{{ formatCurrency(product.sellingPrice) }}</td>
+              <td class="px-4 py-3 font-semibold text-[#1b1c1a]">
+                {{ formatCurrency(product.sellingPrice) }}
+                @if (product.markupPercent && canSeeCost()) {
+                  <span
+                    class="block text-[10px] font-bold text-[#7f5700]"
+                    title="Preço calculado pela margem sobre o custo; atualiza a cada nota"
+                  >
+                    custo + {{ product.markupPercent }}%
+                  </span>
+                }
+              </td>
               <td class="px-4 py-3 text-[#4f4537]">{{ product.supplier }}</td>
               <td class="px-4 py-3">
                 @if (product.lotNumber) {
@@ -368,14 +378,47 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-[#4f4537] mb-1">Preço de Venda (R$)</label>
+            <label for="markupPercent" class="block text-xs font-semibold text-[#4f4537] mb-1">Margem sobre o custo (%)</label>
             <input
+              id="markupPercent"
               type="number"
-              step="0.01"
-              [(ngModel)]="form.sellingPrice"
-              name="sellingPrice"
+              step="1"
+              min="0"
+              [(ngModel)]="form.markupPercent"
+              name="markupPercent"
+              placeholder="Vazio = preço à mão"
               class="w-full px-3 py-2 text-sm rounded-lg border border-[#e4e2df] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
             />
+            <p class="text-[11px] text-[#827565] mt-1">
+              Preenchida, o preço de venda é calculado do custo médio e se atualiza sozinho a cada nota lançada.
+            </p>
+          </div>
+
+          <div>
+            <label for="sellingPrice" class="block text-xs font-semibold text-[#4f4537] mb-1">Preço de Venda (R$)</label>
+            @if (usesMarkup() && markupPreview() > 0) {
+              <div
+                id="sellingPrice"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-[#d8a34a]/50 bg-[#ffdeae]/20 font-bold text-[#1b1c1a]"
+              >
+                {{ formatCurrency(markupPreview()) }}
+              </div>
+              <p class="text-[11px] text-[#7f5700] mt-1">
+                Custo {{ formatCurrency(form.costPrice) }} + {{ form.markupPercent }}%, arredondado para cima até o ,90.
+              </p>
+            } @else {
+              <input
+                id="sellingPrice"
+                type="number"
+                step="0.01"
+                [(ngModel)]="form.sellingPrice"
+                name="sellingPrice"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-[#e4e2df] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
+              />
+              @if (usesMarkup()) {
+                <p class="text-[11px] text-[#827565] mt-1">Sem custo ainda: o preço será calculado na primeira nota.</p>
+              }
+            }
           </div>
 
           <div>
@@ -489,6 +532,7 @@
                 <th class="px-3 py-2">Data</th>
                 <th class="px-3 py-2 text-right">Custo anterior</th>
                 <th class="px-3 py-2 text-right">Novo custo</th>
+                <th class="px-3 py-2 text-right">Preço de venda</th>
                 <th class="px-3 py-2">Origem</th>
                 <th class="px-3 py-2">Usuário</th>
               </tr>
@@ -499,6 +543,14 @@
                   <td class="px-3 py-2 text-[12px] text-[#4f4537]">{{ row.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td class="px-3 py-2 text-right text-[12px] text-[#4f4537]">{{ formatCost(row.previousCost) }}</td>
                   <td class="px-3 py-2 text-right text-[12px] font-semibold text-[#1b1c1a]">{{ formatCost(row.newCost) }}</td>
+                  <td class="px-3 py-2 text-right text-[12px] text-[#4f4537] whitespace-nowrap">
+                    @if (row.newSellingPrice != null) {
+                      {{ formatCurrency(row.previousSellingPrice ?? 0) }} →
+                      <strong class="text-[#7f5700]">{{ formatCurrency(row.newSellingPrice) }}</strong>
+                    } @else {
+                      <span class="text-[#827565]">—</span>
+                    }
+                  </td>
                   <td class="px-3 py-2 text-[12px] text-[#4f4537]">
                     {{ costSourceLabel(row.source) }}
                     @if (row.purchaseCode) { <span class="text-[#827565]">({{ row.purchaseCode }})</span> }
