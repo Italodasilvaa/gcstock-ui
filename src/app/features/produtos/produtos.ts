@@ -5,7 +5,7 @@ import { ApiDataService } from '../../core/services/api-data';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AppStateService } from '../../core/services/app-state';
 import { PERMISSION } from '../../core/models/permissions';
-import { ProductCategory, ProductCostHistoryEntry, ProductItem } from '../../core/models/models';
+import { ProductCategory, ProductCostHistoryEntry, ProductItem, priceFromMarkup } from '../../core/models/models';
 import { resizeImageToJpeg } from '../../core/utils/image-resize';
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
@@ -20,6 +20,8 @@ interface ProductFormModel {
   minStock: number;
   costPrice: number;
   sellingPrice: number;
+  /** Margem sobre o custo (%): preenchida, o preço de venda sai sozinho do custo (e se atualiza a cada nota). */
+  markupPercent: number | null;
   isPerishable: boolean;
   alertDays: number;
   storageTemp: string;
@@ -42,6 +44,7 @@ function emptyForm(): ProductFormModel {
     minStock: 0,
     costPrice: 0,
     sellingPrice: 0,
+    markupPercent: null,
     isPerishable: true,
     alertDays: 3,
     storageTemp: '-2°C a 2°C',
@@ -208,6 +211,7 @@ export class Produtos {
       minStock: product.minStock,
       costPrice: product.costPrice,
       sellingPrice: product.sellingPrice,
+      markupPercent: product.markupPercent ?? null,
       isPerishable: product.isPerishable,
       alertDays: product.alertDays,
       storageTemp: product.storageTemp,
@@ -281,6 +285,16 @@ export class Produtos {
     return { expiryDaysRemaining: diffDays, expiryStatus: status };
   }
 
+  /** O produto calcula o preço pela margem (campo preenchido com valor acima de zero). */
+  protected usesMarkup(): boolean {
+    return Number(this.form.markupPercent) > 0;
+  }
+
+  /** Preço que a margem dá com o custo do formulário (o mesmo cálculo da API). */
+  protected markupPreview(): number {
+    return priceFromMarkup(Number(this.form.costPrice) || 0, Number(this.form.markupPercent) || 0);
+  }
+
   protected saveProduct(): void {
     if (this.isUploadingImage()) {
       this.appState.triggerToast('Aguarde o envio da imagem terminar.');
@@ -306,7 +320,9 @@ export class Produtos {
         stock: Number(this.form.stock) || 0,
         minStock: Number(this.form.minStock) || 0,
         costPrice: Number(this.form.costPrice) || 0,
-        sellingPrice: Number(this.form.sellingPrice) || 0,
+        // Com margem, a API calcula o preço pelo custo; 0 = preço à mão.
+        sellingPrice: (this.usesMarkup() && this.markupPreview()) || Number(this.form.sellingPrice) || 0,
+        markupPercent: this.usesMarkup() ? Number(this.form.markupPercent) : 0,
         isPerishable: this.form.isPerishable,
         alertDays: Number(this.form.alertDays) || 0,
         storageTemp: this.form.storageTemp.trim(),
@@ -323,7 +339,8 @@ export class Produtos {
             this.isEditing() ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.',
           );
         },
-        error: () => this.appState.triggerToast('Não foi possível salvar o produto. Tente novamente.'),
+        error: (err: { error?: { message?: string } }) =>
+          this.appState.triggerToast(err.error?.message ?? 'Não foi possível salvar o produto. Tente novamente.'),
       });
   }
 
