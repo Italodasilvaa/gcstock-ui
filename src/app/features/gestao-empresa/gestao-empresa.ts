@@ -16,6 +16,7 @@ import {
   CashSummary,
   Employee,
 } from '../../core/models/models';
+import { isEmployedOn } from '../../core/models/models';
 import { DateRange, emptyDateRange, isWithinDateRange, monthToDateRange, todayLocalIso } from '../../core/utils/date-range';
 import { COMPANY_SEGMENTS } from '../../core/utils/company-segments';
 import { DateRangeFilter } from '../../shared/date-range-filter/date-range-filter';
@@ -193,7 +194,11 @@ export class GestaoEmpresa {
     this.filteredExpenses().reduce((sum, e) => sum + e.amount, 0),
   );
 
-  protected readonly activeEmployees = computed(() => this.employees().filter((e) => e.active));
+  /** Folha de hoje: quem está empregado (entre admissão e saída), com ou sem acesso ao sistema. */
+  protected readonly activeEmployees = computed(() => {
+    const today = todayLocalIso();
+    return this.employees().filter((e) => isEmployedOn(e, today));
+  });
 
   protected readonly totalMonthlyPayroll = computed(() =>
     this.activeEmployees().reduce((sum, e) => sum + e.salary, 0),
