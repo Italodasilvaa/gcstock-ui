@@ -1,3 +1,4 @@
+import { lineTotal, roundMoney } from '../../core/utils/money';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -219,15 +220,17 @@ export class VendasPdv implements OnInit {
     });
   });
 
+  // Mesma conta da API (SalePricing): cada linha arredondada ao centavo, depois desconto, taxa e total arredondados.
+  // Antes a tela arredondava diferente e a venda podia ser recusada ("O valor da venda mudou") ou cobrar 1 centavo a mais.
   protected readonly subtotal = computed(() =>
-    this.cart().reduce((acc, item) => acc + Math.round(item.price * item.quantity * 100) / 100, 0),
+    roundMoney(this.cart().reduce((acc, item) => acc + lineTotal(item.price, item.quantity), 0)),
   );
 
   protected readonly totalItems = computed(() =>
     Math.round(this.cart().reduce((acc, item) => acc + item.quantity, 0) * 1000) / 1000,
   );
 
-  protected readonly totalAfterDiscount = computed(() => Math.max(this.subtotal() - this.discount(), 0));
+  protected readonly totalAfterDiscount = computed(() => Math.max(roundMoney(this.subtotal() - this.discount()), 0));
 
   protected readonly activePaymentOption = computed<PaymentOption | null>(
     () =>
@@ -242,16 +245,16 @@ export class VendasPdv implements OnInit {
     const option = this.activePaymentOption();
     const base = this.totalAfterDiscount();
     if (!option || base <= 0) return 0;
-    return (base * option.feePercent) / 100 + option.fixedFee;
+    return roundMoney((base * option.feePercent) / 100 + option.fixedFee);
   });
 
   /** Quando a taxa é repassada, o cliente paga o valor base + a taxa, e o lojista recebe o valor base integral. */
   protected readonly chargedTotal = computed(() =>
-    this.passFeeToCustomer() ? this.totalAfterDiscount() + this.feeAmount() : this.totalAfterDiscount(),
+    this.passFeeToCustomer() ? roundMoney(this.totalAfterDiscount() + this.feeAmount()) : this.totalAfterDiscount(),
   );
 
   protected readonly netAmount = computed(() =>
-    this.passFeeToCustomer() ? this.totalAfterDiscount() : this.totalAfterDiscount() - this.feeAmount(),
+    this.passFeeToCustomer() ? this.totalAfterDiscount() : roundMoney(this.totalAfterDiscount() - this.feeAmount()),
   );
 
   // ---- Caixa do dia: só vende com um caixa (gaveta) aberto.

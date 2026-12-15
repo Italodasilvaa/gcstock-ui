@@ -264,7 +264,7 @@ export class Financeiro implements OnInit {
       { label: 'Vendas', hint: `${s.salesCount} venda(s), já sem descontos e taxas de cartão`, value: s.netRevenue, kind: 'base' },
       { label: 'Custo dos produtos vendidos', hint: 'O que você pagou pelos produtos que saíram', value: s.costOfGoodsSold, kind: 'minus' },
       { label: 'Lucro bruto', hint: `Margem de ${this.formatPercent(s.grossMarginPercent)}`, value: s.grossProfit, kind: 'subtotal' },
-      { label: 'Despesas do dia a dia', hint: 'Luz, água, aluguel, internet, serviços…', value: s.operatingExpenses, kind: 'minus' },
+      { label: 'Despesas do dia a dia', hint: 'Luz, água, aluguel, internet, serviços, frete das compras…', value: s.operatingExpenses, kind: 'minus' },
       { label: 'Folha de pagamento', hint: 'Salários dos funcionários ativos', value: s.payroll, kind: 'minus' },
       { label: 'Perdas de estoque', hint: 'Produtos vencidos, quebrados ou estragados', value: s.losses, kind: 'minus' },
       { label: 'Taxas de antecipação', hint: 'Custo de antecipar recebíveis de cartão', value: s.financialExpenses ?? 0, kind: 'minus' },
