@@ -1,3 +1,4 @@
+import { lineTotal, roundMoney } from '../../core/utils/money';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -141,7 +142,7 @@ export class Compras {
   }
 
   protected readonly totalItemsAmount = computed(() =>
-    this.formItems().reduce((sum, item) => sum + item.quantity * item.unitCost, 0),
+    roundMoney(this.formItems().reduce((sum, item) => sum + this.itemSubtotal(item), 0)),
   );
 
   /** Peso total é sempre calculado a partir dos itens (soma da quantidade dos itens medidos em kg). */
@@ -401,8 +402,9 @@ export class Compras {
     this.formItems.update((items) => [...items]);
   }
 
+  /** Mesma conta da API: quantidade × custo arredondado ao centavo (a API recalcula e não aceita o valor da tela). */
   protected itemSubtotal(row: PurchaseFormItemRow): number {
-    return row.quantity * row.unitCost;
+    return lineTotal(Number(row.unitCost) || 0, Number(row.quantity) || 0);
   }
 
   protected saveEntry(): void {

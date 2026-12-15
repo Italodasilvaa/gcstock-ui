@@ -642,7 +642,31 @@
             class="w-full px-3.5 py-2.5 rounded-lg border border-[#e4e2df] text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
           />
           <p class="text-[11px] text-[#827565] mt-1">
-            Somado automaticamente à folha de pagamento no lucro de cada mês (Financeiro).
+            Somado à folha de pagamento no lucro de cada mês entre a admissão e a saída (Financeiro).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#4f4537] mb-1.5">Data de admissão</label>
+            <input
+              type="date"
+              [(ngModel)]="employeeForm.hiredAt"
+              name="employeeHiredAt"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-[#e4e2df] text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#4f4537] mb-1.5">Data de saída</label>
+            <input
+              type="date"
+              [(ngModel)]="employeeForm.terminatedAt"
+              name="employeeTerminatedAt"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-[#e4e2df] text-sm focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
+            />
+          </div>
+          <p class="col-span-2 text-[11px] text-[#827565] -mt-1">
+            Deixe a saída vazia enquanto a pessoa trabalha na loja. Tirar o acesso ao sistema não para o salário.
           </p>
         </div>
 

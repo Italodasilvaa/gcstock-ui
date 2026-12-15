@@ -1,3 +1,5 @@
+import { roundMoney } from '../utils/money';
+
 export type NavigationTab =
   | 'dashboard'
   | 'produtos'
@@ -32,9 +34,9 @@ export interface ProductCostHistoryEntry {
  */
 export function priceFromMarkup(cost: number, markupPercent: number): number {
   if (!(cost > 0) || !(markupPercent > 0)) return 0;
-  const exact = Math.round(cost * (1 + markupPercent / 100) * 100) / 100;
+  const exact = roundMoney(cost * (1 + markupPercent / 100));
   const price = Math.floor(exact) + 0.9;
-  return Math.round((price < exact ? price + 1 : price) * 100) / 100;
+  return roundMoney(price < exact ? price + 1 : price);
 }
 
 export interface ProductItem {
@@ -852,6 +854,15 @@ export interface Employee {
   salary: number;
   /** Permissões granulares do funcionário (ver PERMISSION). Só o dono as define. */
   permissions: string[];
+  /** Admissão (yyyy-MM-dd): o salário entra no resultado a partir deste mês. */
+  hiredAt?: string | null;
+  /** Saída (yyyy-MM-dd): o salário entra até este mês. Vazio = ainda trabalha. Independe do acesso (active). */
+  terminatedAt?: string | null;
+}
+
+/** Funcionário empregado na data (entre admissão e saída), tenha ou não acesso ao sistema. */
+export function isEmployedOn(employee: Employee, isoDate: string): boolean {
+  return (!employee.hiredAt || employee.hiredAt <= isoDate) && (!employee.terminatedAt || employee.terminatedAt >= isoDate);
 }
 
 /** Permissão configurável por funcionário, vinda do catálogo da API. */

@@ -10,6 +10,7 @@ import { PaymentFeeSetting, GlobalAlertSetting, Employee, CompanyTenant, Permiss
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
 import { Section } from '../../shared/section/section';
+import { todayLocalIso } from '../../core/utils/date-range';
 
 interface EmployeeFormModel {
   id?: string;
@@ -20,10 +21,15 @@ interface EmployeeFormModel {
   active: boolean;
   salary: number;
   permissions: string[];
+  hiredAt: string;
+  terminatedAt: string;
 }
 
 function emptyEmployeeForm(): EmployeeFormModel {
-  return { name: '', email: '', password: '', role: 'operador', active: true, salary: 0, permissions: [] };
+  return {
+    name: '', email: '', password: '', role: 'operador', active: true, salary: 0, permissions: [],
+    hiredAt: todayLocalIso(), terminatedAt: '',
+  };
 }
 
 @Component({
@@ -272,6 +278,8 @@ export class Configuracoes {
       active: employee.active,
       salary: employee.salary,
       permissions: [...(employee.permissions ?? [])],
+      hiredAt: employee.hiredAt ?? employee.createdAt?.slice(0, 10) ?? todayLocalIso(),
+      terminatedAt: employee.terminatedAt ?? '',
     };
     this.isEmployeeModalOpen.set(true);
   }
@@ -327,6 +335,14 @@ export class Configuracoes {
       this.appState.triggerToast('Informe nome e e-mail do funcionário.');
       return;
     }
+    if (!this.employeeForm.hiredAt) {
+      this.appState.triggerToast('Informe a data de admissão.');
+      return;
+    }
+    if (this.employeeForm.terminatedAt && this.employeeForm.terminatedAt < this.employeeForm.hiredAt) {
+      this.appState.triggerToast('A data de saída não pode ser antes da data de admissão.');
+      return;
+    }
 
     this.api
       .saveEmployee({
@@ -337,6 +353,8 @@ export class Configuracoes {
         role: this.employeeForm.role,
         active: this.employeeForm.active,
         salary: this.employeeForm.salary,
+        hiredAt: this.employeeForm.hiredAt,
+        terminatedAt: this.employeeForm.terminatedAt || null,
         // Só o dono envia permissões (a API recusa de outros usuários); sem o campo, as atuais são mantidas.
         permissions: this.canManagePermissions() ? this.employeeForm.permissions : undefined,
       })
