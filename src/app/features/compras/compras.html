@@ -30,7 +30,7 @@
     @if (filteredPurchases().length !== purchases().length) {
       <p class="text-xs text-[#827565]">
         Exibindo {{ filteredPurchases().length }} de {{ purchases().length }} entradas •
-        Total no período: <span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(filteredTotalAmount()) }}</span>
+        Total no período (sem as canceladas): <span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(filteredTotalAmount()) }}</span>
       </p>
     }
   </div>

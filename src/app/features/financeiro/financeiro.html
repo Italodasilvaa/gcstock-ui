@@ -47,7 +47,8 @@
         <app-date-range-filter label="Período das vendas e perdas" [(range)]="lotRange" />
         <p class="text-xs text-[#827565]">
           Receita = parte da receita líquida (já sem desconto e taxa) que saiu de cada lote; custo = quantidade vendida × custo do lote;
-          perdas = prejuízo do que se perdeu do lote. Kits não entram (o preço do kit não se divide por lote).
+          perdas = prejuízo do que se perdeu do lote. Devoluções do período saem do lote de onde o item saiu. Kit entra pelos lotes
+          dos componentes (o preço do kit é dividido pelo custo de cada componente).
         </p>
       </div>
 
@@ -353,7 +354,8 @@
 
         <!-- Lucro por produto -->
         <div class="bg-white rounded-xl md:rounded-2xl border border-[#e4e2df] shadow-xs p-4 md:p-6">
-          <h2 class="text-base font-bold text-[#1b1c1a] mb-3">Lucro por produto</h2>
+          <h2 class="text-base font-bold text-[#1b1c1a] mb-1">Lucro por produto</h2>
+          <p class="text-[11px] text-[#827565] mb-3">Receita já sem desconto, taxa do cartão e devoluções: a soma dá o lucro bruto.</p>
           @if (s.productProfits.length === 0) {
             <p class="text-center text-[#827565] text-sm py-8">Nenhuma venda com itens no período.</p>
           } @else {

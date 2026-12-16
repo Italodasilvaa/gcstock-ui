@@ -45,6 +45,9 @@
     <p class="text-xs text-[#827565]">
       {{ completedCount() }} venda(s) concluída(s) • Total vendido:
       <span class="font-semibold text-[#1b1c1a]">{{ formatCurrency(totalSold()) }}</span>
+      @if (totalReturned() > 0) {
+        (já sem {{ formatCurrency(totalReturned()) }} devolvidos)
+      }
       @if (canceledCount() > 0) {
         • <span class="text-[#ba1a1a] font-semibold">{{ canceledCount() }} cancelada(s)</span> (não entram no total)
       }

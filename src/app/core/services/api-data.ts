@@ -485,9 +485,12 @@ export class ApiDataService {
     return this.http.get<FinancialSummary>(`${BASE}/financeiro/resultado`, { params });
   }
 
-  /** Histórico de vendas do PDV com itens e preços (inclui canceladas). */
-  getSalesHistory(): Observable<SaleHistory[]> {
-    return this.http.get<SaleHistory[]>(`${BASE}/vendas`);
+  /** Histórico de vendas do PDV com itens e preços (inclui canceladas). Sem datas: as 1000 mais recentes. */
+  getSalesHistory(from?: string, to?: string): Observable<SaleHistory[]> {
+    const params: Record<string, string> = {};
+    if (from) params['de'] = from;
+    if (to) params['ate'] = to;
+    return this.http.get<SaleHistory[]>(`${BASE}/vendas`, { params });
   }
 
   /** Cancela (estorna) uma venda: devolve o estoque e remove o título a receber. */
