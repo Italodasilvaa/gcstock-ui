@@ -660,8 +660,10 @@ export interface CapitalOverview {
   /** Saldo do caixa hoje. */
   cash: number;
   toReceive: number;
-  /** Despesas e investimentos ainda não pagos (compras a prazo já saíram do caixa). */
+  /** Tudo o que a loja ainda deve (despesas, investimentos e compras a prazo). */
   toPay: number;
+  /** Parte de toPay que é de compras a prazo: já saiu do caixa na entrada. */
+  purchasesUnpaid: number;
   contributions: number;
   /** Tudo o que foi comprado em produtos (com frete). */
   productPurchases: number;
@@ -1021,6 +1023,8 @@ export interface Dashboard {
     cashBalance: number;
     payablesOpen: number;
     payablesOverdue: number;
+    /** Parte de payablesOpen que é de compras a prazo (já saiu do caixa na entrada). */
+    payablesPurchases: number;
     receivablesOpen: number;
     evolution: DashMonthPoint[];
   };

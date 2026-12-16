@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiDataService } from '../../core/services/api-data';
@@ -7,6 +7,7 @@ import { PERMISSION } from '../../core/models/permissions';
 import { SaleHistory } from '../../core/models/models';
 import { DateRange, emptyDateRange, isDateRangeActive, isWithinDateRange } from '../../core/utils/date-range';
 import { formatQuantity } from '../../core/utils/format-quantity';
+import { roundMoney } from '../../core/utils/money';
 import { DateRangeFilter } from '../../shared/date-range-filter/date-range-filter';
 import { createPager } from '../../shared/pagination/pager';
 import { Paginator } from '../../shared/pagination/paginator';
@@ -63,26 +64,45 @@ export class HistoricoVendas {
     });
   });
 
-  /** Total vendido no filtro atual (vendas canceladas não contam). */
+  /** Total vendido no filtro atual, já sem o que foi devolvido (vendas canceladas não contam). */
   protected readonly totalSold = computed(() =>
-    this.filtered()
-      .filter((s) => s.status === 'concluida')
-      .reduce((sum, s) => sum + s.total, 0),
+    roundMoney(
+      this.filtered()
+        .filter((s) => s.status === 'concluida')
+        .reduce((sum, s) => sum + s.total - (s.returnedAmount ?? 0), 0),
+    ),
+  );
+  protected readonly totalReturned = computed(() =>
+    roundMoney(
+      this.filtered()
+        .filter((s) => s.status === 'concluida')
+        .reduce((sum, s) => sum + (s.returnedAmount ?? 0), 0),
+    ),
   );
   protected readonly completedCount = computed(() => this.filtered().filter((s) => s.status === 'concluida').length);
   protected readonly canceledCount = computed(() => this.filtered().filter((s) => s.status === 'cancelada').length);
 
+  private requestId = 0;
+
   constructor() {
-    this.refresh();
+    // Com período escolhido a API manda todas as vendas dele (sem período, só as 1000 mais recentes).
+    effect(() => {
+      const range = this.dateRange();
+      untracked(() => this.refresh(range));
+    });
   }
 
-  private refresh(): void {
-    this.api.getSalesHistory().subscribe({
+  private refresh(range: DateRange): void {
+    const id = ++this.requestId;
+    this.isLoading.set(true);
+    this.api.getSalesHistory(range.from || undefined, range.to || undefined).subscribe({
       next: (list) => {
+        if (id !== this.requestId) return; // resposta de um período que já mudou
         this.sales.set(list);
         this.isLoading.set(false);
       },
       error: () => {
+        if (id !== this.requestId) return;
         this.isLoading.set(false);
         this.appState.triggerToast('Não foi possível carregar o histórico de vendas.');
       },

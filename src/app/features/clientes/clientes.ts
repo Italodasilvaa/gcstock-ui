@@ -169,6 +169,8 @@ export class Clientes {
   }
 
   protected savePayment(): void {
+    // Enter repetido ou clique duplo: o primeiro envio ainda está em andamento.
+    if (this.isSavingPayment()) return;
     const client = this.paymentClient();
     if (!client) return;
     const amount = Math.round((Number(this.paymentForm.amount) || 0) * 100) / 100;
