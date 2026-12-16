@@ -153,8 +153,9 @@
           </p>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-4">
-              <p class="text-[11px] uppercase font-bold text-[#827565]">Receita</p>
+              <p class="text-[11px] uppercase font-bold text-[#827565]">Receita líquida</p>
               <p class="text-lg font-black text-[#0F1F3D]">{{ formatCurrency(d.financial.revenue) }}</p>
+              <p class="text-[11px] text-[#827565]">sem desconto, taxa do cartão e devoluções</p>
             </div>
             <div class="rounded-xl border border-[#e4e2df] bg-[#f5f3f0] p-4">
               <p class="text-[11px] uppercase font-bold text-[#827565]">Custos (mercadorias)</p>
@@ -181,6 +182,9 @@
             <div class="rounded-xl border border-[#e4e2df] p-4">
               <p class="text-[11px] uppercase font-bold text-[#827565]">Contas a pagar</p>
               <p class="text-lg font-black text-[#1b1c1a]">{{ formatCurrency(d.financial.payablesOpen) }}</p>
+              @if (d.financial.payablesPurchases > 0) {
+                <p class="text-[11px] text-[#827565]">{{ formatCurrency(d.financial.payablesPurchases) }} de compras, já fora do caixa</p>
+              }
               @if (d.financial.payablesOverdue > 0) {
                 <p class="text-[11px] font-semibold text-[#ba1a1a]">{{ formatCurrency(d.financial.payablesOverdue) }} vencido</p>
               }

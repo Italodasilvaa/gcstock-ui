@@ -173,6 +173,11 @@
           <div>
             <p class="text-[11px] uppercase font-semibold text-[#A0B0CB]">A pagar</p>
             <p class="text-base font-black text-white">{{ formatCurrency(k.toPay) }}</p>
+            @if (k.purchasesUnpaid > 0) {
+              <p class="text-[10px] text-[#A0B0CB]" title="Compras a prazo já foram descontadas do caixa no dia da entrada">
+                {{ formatCurrency(k.purchasesUnpaid) }} de compras, já fora do caixa
+              </p>
+            }
           </div>
           <div>
             <p class="text-[11px] uppercase font-semibold text-[#A0B0CB]">Aportes</p>

@@ -56,8 +56,9 @@ export class Relatorios {
   /** Período aplicado às compras (data de entrada) e às movimentações de estoque. */
   protected readonly dateRange = signal<DateRange>(emptyDateRange());
 
+  // Compra cancelada não conta nos totais por fornecedor.
   private readonly periodPurchases = computed(() =>
-    this.purchases().filter((p) => isWithinDateRange(p.entryDate, this.dateRange())),
+    this.purchases().filter((p) => !p.isDeleted && isWithinDateRange(p.entryDate, this.dateRange())),
   );
 
   private readonly periodMovements = computed(() =>

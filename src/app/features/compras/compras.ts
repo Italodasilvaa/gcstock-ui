@@ -127,8 +127,13 @@ export class Compras {
     this.purchases().filter((p) => isWithinDateRange(p.entryDate, this.dateRange())),
   );
 
+  /** Compra cancelada continua na lista (histórico), mas não entra no total. */
   protected readonly filteredTotalAmount = computed(() =>
-    this.filteredPurchases().reduce((sum, p) => sum + this.purchaseTotal(p), 0),
+    roundMoney(
+      this.filteredPurchases()
+        .filter((p) => !p.isDeleted)
+        .reduce((sum, p) => sum + this.purchaseTotal(p), 0),
+    ),
   );
 
   /** Valor total da compra: itens + frete (o frete sai do caixa junto com a compra). */
