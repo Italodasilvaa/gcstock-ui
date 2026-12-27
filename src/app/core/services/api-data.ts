@@ -212,7 +212,8 @@ export class ApiDataService {
     return this.http.get<ProductCostHistoryEntry[]>(`${BASE}/produtos/${productId}/historico-custo`);
   }
 
-  saveProduct(product: Partial<ProductItem>): Observable<ProductItem> {
+  /** expectedStock: saldo que a tela mostrava ao abrir a edição (a API recusa o ajuste se ele mudou). */
+  saveProduct(product: Partial<ProductItem> & { expectedStock?: number }): Observable<ProductItem> {
     return product.id
       ? this.http.put<ProductItem>(`${BASE}/produtos/${product.id}`, product)
       : this.http.post<ProductItem>(`${BASE}/produtos`, product);

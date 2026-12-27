@@ -353,6 +353,9 @@
               name="stock"
               class="w-full px-3 py-2 text-sm rounded-lg border border-[#e4e2df] focus:outline-none focus:ring-2 focus:ring-[#d8a34a]/40 focus:border-[#d8a34a]"
             />
+            @if (!isEditing()) {
+              <p class="mt-1 text-[11px] text-[#7d7366]">Se a mercadoria vai entrar por Compras, deixe 0 — a compra soma o estoque.</p>
+            }
           </div>
 
           <div>

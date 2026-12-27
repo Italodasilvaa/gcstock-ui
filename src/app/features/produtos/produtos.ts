@@ -34,6 +34,12 @@ interface ProductFormModel {
 /** Maior lado da foto enviada ao storage — reduz o tamanho sem perder qualidade nos cards. */
 const MAX_IMAGE_SIDE = 800;
 
+/** Saldo e custo como estavam ao abrir a edição: só vão para a API se a pessoa mudar (senão vendas e compras feitas nesse meio-tempo seriam desfeitas). */
+interface OriginalValues {
+  stock: number;
+  costPrice: number;
+}
+
 function emptyForm(): ProductFormModel {
   return {
     name: '',
@@ -87,6 +93,7 @@ export class Produtos {
   protected readonly isModalOpen = signal(false);
   protected readonly isEditing = signal(false);
   protected form: ProductFormModel = emptyForm();
+  private original: OriginalValues | null = null;
 
   // Histórico de custo médio do produto
   protected readonly costHistoryProduct = signal<ProductItem | null>(null);
@@ -194,6 +201,7 @@ export class Produtos {
   protected openNewProductModal(): void {
     if (!this.appState.requirePermission(PERMISSION.ProductsCreate)) return;
     this.isEditing.set(false);
+    this.original = null;
     this.form = emptyForm();
     this.isModalOpen.set(true);
   }
@@ -201,6 +209,7 @@ export class Produtos {
   protected openEditProductModal(product: ProductItem): void {
     if (!this.appState.requirePermission(PERMISSION.ProductsEdit)) return;
     this.isEditing.set(true);
+    this.original = { stock: product.stock, costPrice: product.costPrice };
     this.form = {
       id: product.id,
       name: product.name,
@@ -243,9 +252,10 @@ export class Produtos {
           this.form.imageUrl = uploaded.url;
           this.isUploadingImage.set(false);
         },
-        error: () => {
+        error: (err) => {
           this.isUploadingImage.set(false);
-          this.appState.triggerToast('Não foi possível enviar a imagem. Tente novamente.');
+          // Mostra o motivo que a API devolve (armazenamento recusou, sem permissão, arquivo inválido...).
+          this.appState.triggerToast(err?.error?.message ?? `Não foi possível enviar a imagem (erro ${err?.status ?? '?'}). Tente novamente.`);
         },
       });
     } catch {
@@ -306,6 +316,17 @@ export class Produtos {
     }
 
     // Validade é opcional: normalmente vem dos lotes lançados em Compras. Vazia = não envia (a API mantém/define).
+    const stock = Number(this.form.stock) || 0;
+    const costPrice = Number(this.form.costPrice) || 0;
+    const original = this.original;
+    // Na edição, saldo e custo só seguem se mudaram. O saldo leva junto o que a tela mostrava: se mudou nesse meio-tempo, a API recusa.
+    const stockFields = !original
+      ? { stock }
+      : stock !== original.stock
+        ? { stock, expectedStock: original.stock }
+        : {};
+    const costFields = !original || costPrice !== original.costPrice ? { costPrice } : {};
+
     const expiryFields = this.form.nearestExpiry
       ? { nearestExpiry: this.form.nearestExpiry, ...this.computeExpiryMeta(this.form.nearestExpiry) }
       : {};
@@ -317,9 +338,9 @@ export class Produtos {
         sku: this.form.sku.trim().toUpperCase(),
         category: this.form.category.trim() || 'Carnes Bovinas',
         unit: this.form.unit,
-        stock: Number(this.form.stock) || 0,
+        ...stockFields,
         minStock: Number(this.form.minStock) || 0,
-        costPrice: Number(this.form.costPrice) || 0,
+        ...costFields,
         // Com margem, a API calcula o preço pelo custo; 0 = preço à mão.
         sellingPrice: (this.usesMarkup() && this.markupPreview()) || Number(this.form.sellingPrice) || 0,
         markupPercent: this.usesMarkup() ? Number(this.form.markupPercent) : 0,

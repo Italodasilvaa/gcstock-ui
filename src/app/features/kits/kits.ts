@@ -213,9 +213,10 @@ export class Kits {
           this.form.imageUrl = uploaded.url;
           this.isUploadingImage.set(false);
         },
-        error: () => {
+        error: (err) => {
           this.isUploadingImage.set(false);
-          this.appState.triggerToast('Não foi possível enviar a imagem. Tente novamente.');
+          // Mostra o motivo que a API devolve (armazenamento recusou, sem permissão, arquivo inválido...).
+          this.appState.triggerToast(err?.error?.message ?? `Não foi possível enviar a imagem (erro ${err?.status ?? '?'}). Tente novamente.`);
         },
       });
     } catch {
